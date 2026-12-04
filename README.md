@@ -9,7 +9,7 @@ See [LEGAL.md](LEGAL.md) for what is made from the game and where it lives.
 
 ## Credits
 
-- **Capcom vs. SNK 2 PRO** by [Justin Gibbons](https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/):
+- **Capcom vs. SNK 2 PRO** by [Justin Gibbins](https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/):
   the `cvs2-pro` plugin is his PRO patch for the native port, redistributed with his permission. The full change list
   and the original PS2 patch are on [his Romhack Plaza page](https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/).
 - Capcom vs. SNK 2 by Capcom and SNK.
@@ -20,7 +20,7 @@ See [LEGAL.md](LEGAL.md) for what is made from the game and where it lives.
 |---|---|
 | `plugins/<id>/` | plugin manifests (tracked); pack contents never are |
 | `plugins/cvs2-hd-pack/` | HD pack manifest and its scope (see its README: no character sprites) |
-| `plugins/cvs2-pro/` | CvS2 PRO by Justin Gibbons: manifest, credit and the builder the release uses |
+| `plugins/cvs2-pro/` | CvS2 PRO by Justin Gibbins: manifest, credit and the builder the release uses |
 | `index/plugins.json` | the catalogue: every plugin with its release asset URL, size and sha256 (for the site and the launcher) |
 | `viewer/` | the frame data viewer (static page; data from `viewer-data.zip`) |
 | `site/` | the landing page; plugin cards are filled in from the catalogue |

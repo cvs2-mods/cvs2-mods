@@ -1,6 +1,6 @@
 # CvS2 PRO (`cvs2-pro`)
 
-**Capcom vs. SNK 2 PRO is the work of [Justin Gibbons](https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/).**
+**Capcom vs. SNK 2 PRO is the work of [Justin Gibbins](https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/).**
 It back-ports the key fixes of CvS2 EO to the PS2 version, builds roll cancelling into the system instead of removing
 it, fixes outstanding bugs and cleans up the text. This plugin brings it to the Capcom vs. SNK 2 native port, and is
 redistributed with the author's permission. For the full change list and the original PS2 patch, see

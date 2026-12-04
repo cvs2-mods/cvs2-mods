@@ -163,8 +163,8 @@ def manifest(changed):
     return {
         'format': 1, 'game': 'SLUS-20246', 'id': 'cvs2-pro', 'name': 'Capcom vs SNK 2 PRO', 'version': '1.0',
         'kind': 'gameplay', 'min_engine': 1,
-        'author': 'Justin Gibbons', 'url': 'https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/',
-        'description': 'Capcom vs. SNK 2 PRO by Justin Gibbons: EO fixes, roll cancelling, balance and text. Native port only.',
+        'author': 'Justin Gibbins', 'url': 'https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/',
+        'description': 'Capcom vs. SNK 2 PRO by Justin Gibbins: EO fixes, roll cancelling, balance and text. Native port only.',
         'gameplay': {'rules': 'pro', 'afs': [{'archive': 2, 'dir': 'afs02', 'entries': sorted(changed)}],
                      'data_patches': 'data_patches.bin'},
     }
