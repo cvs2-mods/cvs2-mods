@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sync plugin manifests from a decomp checkout, build the release zips and write index/plugins.json.
 
-  python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer]
+  python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer] [--skip-pro] [--iso ISO] [--xdelta PATCH]
 
 1. Sync (tracked in git; nothing here is disc-derived):
      port/plugins/cvs2-4k-upscale/plugin.json  -> plugins/cvs2-4k-upscale/plugin.json
@@ -10,6 +10,8 @@
 2. Build dist/ (release assets; gitignored):
      cvs2-4k-upscale-<version>.zip   the manifest folder
      cvs2-hd-pack-<version>.zip      the decomp's assets/hd/pack minus HD_EXCLUDE classes (disc-derived)
+     cvs2-pro-<version>.zip          built by plugins/cvs2-pro/build_pro_pack.py from your ISO and the PRO
+                                     patch (redistributed with the PRO author's permission; credit.json)
      viewer-data.zip                 build/viewer-data (scripts/viewer_data.py; disc-derived)
 3. Write index/plugins.json: the catalogue the site (and the launcher) reads, with each asset's size, sha256 and URL.
 
@@ -101,6 +103,9 @@ def main():
     ap.add_argument('--repo', help='OWNER/NAME on GitHub (default: origin remote)')
     ap.add_argument('--skip-hd', action='store_true', help='keep the HD pack entry of the current catalogue')
     ap.add_argument('--skip-viewer', action='store_true', help='do not rebuild or zip the viewer data')
+    ap.add_argument('--skip-pro', action='store_true', help='keep the PRO entry of the current catalogue')
+    ap.add_argument('--iso', type=pathlib.Path, help='retail SLUS-20246 image for the PRO build (default <decomp>/Capcom vs SNK 2 PS2.iso)')
+    ap.add_argument('--xdelta', type=pathlib.Path, help='the PRO patch (default <decomp>/CvS2PRO/Capcom vs SNK 2 Pro.xdelta)')
     a = ap.parse_args()
     repo, decomp = repo_slug(a.repo), a.decomp.resolve()
     old_index = json.loads((ROOT / 'index/plugins.json').read_text()) if (ROOT / 'index/plugins.json').exists() else {}
@@ -130,11 +135,30 @@ def main():
         plugins.append(manifest_fields(m) | {'distribution': 'release', 'disc_derived': True} | asset_entry(z, repo, a.tag))
         assets.append(z)
 
-    sys.path.insert(0, str(ROOT / 'plugins/cvs2-pro'))
-    import build_pro_pack  # stdlib only; its manifest() is the plugin.json the local build writes
-    m = build_pro_pack.manifest([])
-    plugins.append(manifest_fields(m) | {'distribution': 'recipe', 'disc_derived': True,
-                                         'recipe': 'plugins/cvs2-pro/README.md'})
+    m = json.loads((ROOT / 'plugins/cvs2-pro/plugin.json').read_text()) if (ROOT / 'plugins/cvs2-pro/plugin.json').exists() else {'id': 'cvs2-pro'}
+    if a.skip_pro:
+        keep = old.get('cvs2-pro')
+        if keep:
+            plugins.append(keep)
+        print('  PRO: kept', (keep or {}).get('asset', '(not released yet)'))
+    else:
+        iso = a.iso or decomp / 'Capcom vs SNK 2 PS2.iso'
+        xdelta = a.xdelta or decomp / 'CvS2PRO/Capcom vs SNK 2 Pro.xdelta'
+        for f, what in ((iso, '--iso (your retail SLUS-20246 image)'), (xdelta, '--xdelta (the PRO patch)')):
+            if not f.exists():
+                sys.exit(f'{f} not found: pass {what}, or --skip-pro')
+        out = ROOT / 'build/cvs2-pro'
+        if out.exists():
+            shutil.rmtree(out)
+        print('  building PRO pack ...')
+        subprocess.run([sys.executable, ROOT / 'plugins/cvs2-pro/build_pro_pack.py', '--iso', iso, '--xdelta', xdelta,
+                        '--out', out], check=True)
+        # The built plugin.json is the source of truth (its AFS entry list depends on the patch); keep a tracked copy.
+        shutil.copyfile(out / 'plugin.json', ROOT / 'plugins/cvs2-pro/plugin.json')
+        m = json.loads((out / 'plugin.json').read_text())
+        z = zip_dir(out, DIST / f'{m["id"]}-{m["version"]}.zip', m['id'])
+        plugins.append(manifest_fields(m) | {'distribution': 'release', 'disc_derived': True} | asset_entry(z, repo, a.tag))
+        assets.append(z)
 
     viewer = None
     if not a.skip_viewer:
@@ -145,6 +169,10 @@ def main():
     else:
         viewer = old_index.get('viewer')
 
+    for p in plugins:  # credit.json: who made a plugin we redistribute (shown on the site and in release notes)
+        c = ROOT / 'plugins' / p['id'] / 'credit.json'
+        if c.exists():
+            p['credit'] = json.loads(c.read_text())
     index = {'format': 1, 'game': 'SLUS-20246', 'repo': repo, 'release': a.tag,
              'generated': datetime.date.today().isoformat(), 'plugins': plugins, 'viewer': viewer}
     (ROOT / 'index/plugins.json').write_text(json.dumps(index, indent=2) + '\n')

@@ -40,9 +40,18 @@
       "kind": "gameplay",
       "min_engine": 1,
       "description": "CvS2 PRO rules (EO fixes, roll cancel, balance, text), built from your disc. Native port only.",
-      "distribution": "recipe",
+      "distribution": "release",
       "disc_derived": true,
-      "recipe": "plugins/cvs2-pro/README.md"
+      "asset": "cvs2-pro-1.0.zip",
+      "size": 3844507,
+      "sha256": "060ed407769d8c603b6a09c5da7400821aecd3223574abccc4a2c60b21e75a2e",
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/cvs2-pro-1.0.zip",
+      "credit": {
+        "name": "Justin Gibbons",
+        "url": "https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/",
+        "work": "Capcom vs. SNK 2 PRO",
+        "note": "Redistributed with the author's permission."
+      }
     }
   ],
   "viewer": {
