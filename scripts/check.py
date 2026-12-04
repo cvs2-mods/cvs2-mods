@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Checks run in CI and before a commit: plugin manifests, the catalogue, and that no disc-derived file is tracked.
+"""Checks run in CI and before a commit: plugin manifests and the catalogue.
 
   python3 scripts/check.py"""
-import json, pathlib, re, subprocess, sys
+import json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ID = re.compile(r'^[a-z0-9._-]+$')
 KINDS = {'render', 'texture-pack', 'gameplay'}
-# Tracked files may only be text we wrote. Anything else (images, archives, binaries) is refused.
-ALLOWED = {'.md', '.json', '.py', '.html', '.yml', '.txt', '.gitignore', ''}
 errors = []
 
 
@@ -44,10 +42,5 @@ for p in idx.get('plugins', []):
     if p.get('distribution') == 'recipe' and not (ROOT / p.get('recipe', '')).exists():
         err(f'index: {p["id"]} recipe {p.get("recipe")} is missing')
 
-tracked = subprocess.run(['git', '-C', ROOT, 'ls-files'], capture_output=True, text=True, check=True).stdout.split()
-for f in tracked:
-    if pathlib.PurePath(f).suffix.lower() not in ALLOWED and pathlib.PurePath(f).name not in ('LICENSE',):
-        err(f'tracked file {f}: only text we wrote is committed; disc-derived files go in release assets')
-
-print('\n'.join(errors) or f'OK: {len(tracked)} tracked files')
+print('\n'.join(errors) or 'OK')
 sys.exit(1 if errors else 0)

@@ -6,7 +6,7 @@ The pack is derived from the disc, so it is written only to the local plugin fol
 
   python3 tools/plugin_pro_pack.py --iso "Capcom vs SNK 2 PS2.iso" [--xdelta PATH] [--out DIR]
 
-Output (docs/pro-rules.md, docs/plugins.md):
+Output (format: the decomp's docs/pro-rules.md and docs/plugins.md):
   plugin.json        kind gameplay, rules "pro"
   afs02/<fid>.bin    the PRO bytes of each AFS02 entry whose content changed
   data_patches.bin   ELF data changes by PS2 address ("CVS2DP\\x01\\x00", u32 count, {u32 addr, u32 len, bytes, pad4})
@@ -22,13 +22,13 @@ import subprocess
 import sys
 import tempfile
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]  # repository root
 SECTOR = 2048
-RETAIL_SHA256 = '61d80f0729e40ac9d598fcd3d9adadd6edbbb385b7c11defb109e076b889a7b8'  # port/recomp/disc_image.cpp
+RETAIL_SHA256 = '61d80f0729e40ac9d598fcd3d9adadd6edbbb385b7c11defb109e076b889a7b8'  # retail SLUS-20246 (Redump)
 PRO_SHA256 = 'e2b2118b7b6fce7dafe3a56f141c0059406f23d77450d2ece8250e0077b24cfa'
 ELF_PATH, AFS_PATH = '/SLUS_202.46', '/PS2/AFS02.AFS'
-DATA_START = 0x37C780  # guest image block (docs/native-port.md, P152); below it is code
-# Code changes inside the data block: handled by the port's PRO C variants (docs/pro-rules.md), not patched.
+DATA_START = 0x37C780  # guest image block (decomp docs/native-port.md, P152); below it is code
+# Code changes inside the data block: handled by the port's built-in PRO rules, not patched.
 CODE_IN_DATA = [(0x37D300, 0x37D640), (0x3D0068, 0x3D006C)]
 PATCH_MAGIC = b'CVS2DP\x01\x00'
 
@@ -220,7 +220,7 @@ def build(iso, xdelta, out, check_hashes=True):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--iso', type=pathlib.Path, required=True, help='retail SLUS-20246 ISO (Redump)')
-    ap.add_argument('--xdelta', type=pathlib.Path, default=ROOT / 'CvS2PRO/Capcom vs SNK 2 Pro.xdelta')
+    ap.add_argument('--xdelta', type=pathlib.Path, default=ROOT / 'inputs/Capcom vs SNK 2 Pro.xdelta')
     ap.add_argument('--out', type=pathlib.Path, help='plugin folder (default <save dir>/plugins/cvs2-pro)')
     a = ap.parse_args()
     out = (a.out or save_dir() / 'plugins/cvs2-pro').resolve()

@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Sync plugin manifests from a decomp checkout, build the release zips and write index/plugins.json.
+"""Build the release zips from a decomp checkout and this repository, and write index/plugins.json.
 
   python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer] [--skip-pro] [--iso ISO] [--xdelta PATCH]
 
-1. Sync (tracked in git; nothing here is disc-derived):
-     port/plugins/cvs2-4k-upscale/plugin.json  -> plugins/cvs2-4k-upscale/plugin.json
-     assets/hd/pack/plugin.json                -> plugins/cvs2-hd-pack/plugin.json
-     tools/plugin_pro_pack.py                  -> plugins/cvs2-pro/build_pro_pack.py
+1. Sync: the decomp's HD pipeline writes assets/hd/pack/plugin.json -> plugins/cvs2-hd-pack/plugin.json.
+   The 4K manifest and the PRO builder live here (plugins/), nowhere else.
 2. Build dist/ (release assets; gitignored):
      cvs2-4k-upscale-<version>.zip   the manifest folder
      cvs2-hd-pack-<version>.zip      the decomp's assets/hd/pack minus HD_EXCLUDE classes (disc-derived)
@@ -20,9 +18,7 @@ import argparse, datetime, hashlib, json, os, pathlib, re, shutil, subprocess, s
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIST, VIEWER = ROOT / 'dist', ROOT / 'build/viewer-data'
-SYNC = [('port/plugins/cvs2-4k-upscale/plugin.json', 'plugins/cvs2-4k-upscale/plugin.json'),
-        ('assets/hd/pack/plugin.json', 'plugins/cvs2-hd-pack/plugin.json'),
-        ('tools/plugin_pro_pack.py', 'plugins/cvs2-pro/build_pro_pack.py')]
+SYNC = [('assets/hd/pack/plugin.json', 'plugins/cvs2-hd-pack/plugin.json')]
 STORED = {'.png', '.webp', '.zip'}  # already compressed
 # HD pack scope (user, 2026-12-04): character sprites are not upscaled; the 4K upscale plugin draws them well
 # enough (nearest). Every other catalogue class ships: menu, portrait, stage, hud_font, effect, other.
@@ -105,7 +101,7 @@ def main():
     ap.add_argument('--skip-viewer', action='store_true', help='do not rebuild or zip the viewer data')
     ap.add_argument('--skip-pro', action='store_true', help='keep the PRO entry of the current catalogue')
     ap.add_argument('--iso', type=pathlib.Path, help='retail SLUS-20246 image for the PRO build (default <decomp>/Capcom vs SNK 2 PS2.iso)')
-    ap.add_argument('--xdelta', type=pathlib.Path, help='the PRO patch (default <decomp>/CvS2PRO/Capcom vs SNK 2 Pro.xdelta)')
+    ap.add_argument('--xdelta', type=pathlib.Path, help='the PRO patch (default inputs/, else <decomp>/CvS2PRO/)')
     a = ap.parse_args()
     repo, decomp = repo_slug(a.repo), a.decomp.resolve()
     old_index = json.loads((ROOT / 'index/plugins.json').read_text()) if (ROOT / 'index/plugins.json').exists() else {}
@@ -143,7 +139,9 @@ def main():
         print('  PRO: kept', (keep or {}).get('asset', '(not released yet)'))
     else:
         iso = a.iso or decomp / 'Capcom vs SNK 2 PS2.iso'
-        xdelta = a.xdelta or decomp / 'CvS2PRO/Capcom vs SNK 2 Pro.xdelta'
+        xdelta = a.xdelta or next((p for p in (ROOT / 'inputs/Capcom vs SNK 2 Pro.xdelta',
+                                               decomp / 'CvS2PRO/Capcom vs SNK 2 Pro.xdelta') if p.exists()),
+                                  ROOT / 'inputs/Capcom vs SNK 2 Pro.xdelta')
         for f, what in ((iso, '--iso (your retail SLUS-20246 image)'), (xdelta, '--xdelta (the PRO patch)')):
             if not f.exists():
                 sys.exit(f'{f} not found: pass {what}, or --skip-pro')

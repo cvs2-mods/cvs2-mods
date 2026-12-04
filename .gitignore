@@ -12,3 +12,6 @@ plugins/*/data_patches.bin
 __pycache__/
 .venv/
 .DS_Store
+
+# Local inputs: your disc image and the PRO xdelta (not committed: size)
+inputs/

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Build the frame data viewer's data from a decomp checkout's local (gitignored) outputs.
+"""Build the frame data viewer's data from a decomp checkout.
 
   python3 scripts/viewer_data.py --decomp "../Capcom vs SNK 2" [--out build/viewer-data]
 
-Reads, in the decomp checkout (made there by `python3 tools/viewer_import.py --iso <your disc>`):
-  assets/fd/viewer.json            frame data + sprite origins (tools/framedata.py viewer)
-  assets/ss/<set>/frames/NNNN.png  sprite frames (tools/ss.py dump)
+The decomp checkout must be set up (its README "Setup": disc/ extracted, .venv with splat for the move labels).
+This script runs the decomp's own tools in that checkout:
+  tools/framedata.py export --json   the frame data export (moves, boxes, labels; decomp docs/chardata.md)
+  tools/ss.py dump SET DIR           sprite frames into the checkout's assets/ss/<set>/ (frames/NNNN.png, frames.txt)
 
 Writes <out>/:
   index.json            {"meta", "characters": [{id, code, name, sprite_set, file}]}
@@ -13,9 +14,9 @@ Writes <out>/:
                         (ox, oy: PNG top-left relative to the character position; page/ax/ay: where it sits in the atlas)
   atlas/<set>-<page>.webp  lossless atlases holding only the sprites the moves use
 
-Everything written is disc-derived: it ships as the viewer-data.zip release asset, never in git.
+Everything written is disc-derived; it ships as the viewer-data.zip release asset (too many binary files for git).
 Needs Pillow with WebP (pip install -r requirements.txt)."""
-import argparse, json, pathlib, shutil, sys
+import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile
 
 try:
     from PIL import Image, features
@@ -23,6 +24,49 @@ except ImportError:
     sys.exit('Pillow is missing: pip install -r requirements.txt')
 
 ATLAS_W, PAGE_H, PAD = 2048, 4096, 1
+
+
+def sprite_set(ch):
+    """AFS02 sprite set of a character: pl_pak_tbl 0x3CC150 = 349 + 3 x chr_id (decomp docs/assets.md)."""
+    return 349 + 3 * ch
+
+
+def sprite_origins(ss_dir):
+    """frames.txt of one ss.py dump -> {frame: [w, h, origin_x, origin_y]}; the frame position (0, 0)
+    sits at (-origin_x, -origin_y) from the PNG's top-left."""
+    out = {}
+    for line in (ss_dir / 'frames.txt').read_text().splitlines():
+        m = re.fullmatch(r'(\d+) (\d+)x(\d+) origin (-?\d+),(-?\d+)', line)
+        if not m:
+            raise ValueError(f'{ss_dir}/frames.txt: unexpected line {line!r}')
+        n, w, h, ox, oy = map(int, m.groups())
+        out[n] = [w, h, ox, oy]
+    return out
+
+
+def decomp_python(decomp):
+    """The checkout's .venv python (splat for the move labels), else this one."""
+    v = decomp / '.venv/bin/python'
+    return str(v) if v.exists() else sys.executable
+
+
+def viewer_doc(decomp, tmp):
+    """The decomp's frame data export plus each character's sprite set and the origin of every sprite its moves
+    use. Runs the checkout's own commands (framedata.py export, ss.py dump) from its root."""
+    py = decomp_python(decomp)
+    export = tmp / 'export.json'
+    subprocess.run([py, 'tools/framedata.py', 'export', '--json', str(export)], cwd=decomp, check=True)
+    doc = json.loads(export.read_text())
+    for c in doc['characters']:
+        st = sprite_set(c['id'])
+        d = decomp / 'assets/ss' / str(st)
+        if not (d / 'frames.txt').exists():
+            subprocess.run([py, 'tools/ss.py', 'dump', str(st), str(d.relative_to(decomp))], cwd=decomp, check=True)
+        org = sprite_origins(d)
+        sprs = {r['spr'] for m in c['moves'] for r in m['geometry']['records'] if r['spr'] >= 0}
+        c['sprite_set'] = st
+        c['sprites'] = {str(n): org[n] for n in sorted(sprs) if n in org}
+    return doc
 
 
 def pack(sizes):
@@ -80,17 +124,20 @@ def main():
     a = ap.parse_args()
     if not features.check('webp'):
         sys.exit('this Pillow has no WebP support')
-    src = a.decomp / 'assets/fd/viewer.json'
-    if not src.exists():
-        sys.exit(f'{src} is missing: run  python3 tools/viewer_import.py --iso "PATH/your disc.iso"  in the decomp checkout')
-    data = json.loads(src.read_text())
+    decomp = a.decomp.resolve()
+    out = a.out.resolve()
+    if not (decomp / 'tools/framedata.py').exists() or not (decomp / 'disc').exists():
+        sys.exit(f'{decomp}: not a set-up decomp checkout (needs tools/fd_export.py and disc/; see its README "Setup")')
+    with tempfile.TemporaryDirectory() as tmp:
+        data = viewer_doc(decomp, pathlib.Path(tmp))
+    a.out = out
     if a.out.exists():
         shutil.rmtree(a.out)
     (a.out / 'chars').mkdir(parents=True)
     (a.out / 'atlas').mkdir()
     index = []
     for c in data['characters']:
-        n, pages, missing = build_char(c, a.decomp / 'assets/ss', a.out)
+        n, pages, missing = build_char(c, decomp / 'assets/ss', a.out)
         index.append({k: c[k] for k in ('id', 'code', 'name', 'sprite_set')} | {'file': f'chars/{c["code"]}.json'})
         print(f'{c["code"]:>4}: {n} sprites, {pages} atlas page(s)' + (f', {missing} frames missing' if missing else ''))
     (a.out / 'index.json').write_text(json.dumps({'meta': data['meta'], 'characters': index}, separators=(',', ':')))

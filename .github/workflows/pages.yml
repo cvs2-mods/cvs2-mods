@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check
-        run: python3 scripts/check.py
+        run: python3 scripts/check.py && python3 -m unittest discover -s tests -q
       - name: Fetch viewer data
         env:
           GH_TOKEN: ${{ github.token }}
