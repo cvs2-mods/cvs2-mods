@@ -1,7 +1,7 @@
 {
   "format": 1,
   "game": "SLUS-20246",
-  "repo": "OWNER/cvs2-mods",
+  "repo": "cvs2-mods/cvs2-mods",
   "release": null,
   "plugins": [
     {
