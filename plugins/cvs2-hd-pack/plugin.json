@@ -1,0 +1,14 @@
+{
+ "format": 1,
+ "game": "SLUS-20246",
+ "id": "cvs2-hd-pack",
+ "kind": "texture-pack",
+ "min_engine": 1,
+ "name": "CvS2 HD textures and sprites",
+ "texture_pack": {
+  "content": "recipe-built",
+  "manifest": "manifest.json",
+  "scale": 4
+ },
+ "version": "0.1.0"
+}

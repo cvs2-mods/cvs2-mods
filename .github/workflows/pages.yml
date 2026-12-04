@@ -1,0 +1,48 @@
+# Builds the site and deploys it to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+# The viewer data is disc-derived, so it is not in git: this job downloads viewer-data.zip from the
+# release named in index/plugins.json. Without it the site deploys and the viewer says its data is missing.
+name: pages
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: python3 scripts/check.py
+      - name: Fetch viewer data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python3 -c "import json;print(json.load(open('index/plugins.json')).get('release') or '')")
+          if [ -n "$tag" ] && gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern viewer-data.zip --dir build; then
+            mkdir -p build/viewer-data && unzip -q build/viewer-data.zip -d build/viewer-data
+          else
+            echo "::warning::no viewer-data.zip in release '$tag'; deploying without viewer data"
+          fi
+      - name: Build
+        run: python3 scripts/build_site.py --viewer-data build/viewer-data
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

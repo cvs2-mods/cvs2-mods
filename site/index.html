@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-viewer="{{VIEWER}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CvS2 mods: plugins and frame data</title>
+<meta name="description" content="Plugins for the Capcom vs. SNK 2 native port (4K render, HD sprites, PRO rules) and a frame data viewer.">
+<style>
+:root{color-scheme:light dark;--bg:#16181c;--fg:#e8e8e8;--mute:#9aa0a6;--card:#22252b;--line:#33373e;--acc:#3d6fd9;--warn:#f0883e}
+@media (prefers-color-scheme:light){:root{--bg:#f6f7f9;--fg:#1d1f23;--mute:#5f6368;--card:#fff;--line:#dadce0}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:980px;margin:0 auto;padding:40px 20px 60px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}h2{font-size:20px;margin:44px 0 12px}h3{margin:0;font-size:17px}
+p{margin:8px 0}.lede{color:var(--mute);font-size:17px;max-width:60ch}.small{color:var(--mute);font-size:13px}
+a{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card p{flex:1;font-size:14px}
+.card code{font:12px ui-monospace,monospace;color:var(--mute)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tags span{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mute)}
+.btn{display:inline-block;text-align:center;background:var(--acc);color:#fff;text-decoration:none;border-radius:6px;padding:7px 12px;font-weight:600;margin-top:4px}
+.btn.ghost{background:none;color:var(--acc);border:1px solid var(--acc)}
+.sha{font:11px ui-monospace,monospace;color:var(--mute)}
+.hero{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+[data-viewer=missing] .hero .btn{opacity:.5;pointer-events:none}
+[data-viewer=ok] .hero .nodata{display:none}
+ol{padding-left:20px}li{margin:4px 0}
+pre{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font:13px ui-monospace,monospace}
+footer{margin-top:50px;border-top:1px solid var(--line);padding-top:16px}
+</style></head><body><main>
+<h1>CvS2 mods</h1>
+<p class="lede">Plugins for the Capcom vs. SNK 2 native port, and a frame data viewer with hitboxes for every move.
+  Everything here needs your own copy of the game (SLUS-20246).</p>
+
+<h2>Frame data viewer</h2>
+<div class="hero">
+  <div><strong>Hitboxes and frame data, frame by frame</strong>
+    <p class="small">All 48 characters: startup, active, recovery, advantage, damage, stun, and every
+      head, body, foot and attack box over the sprite.</p>
+    <p class="small nodata">The viewer data is not deployed yet.</p></div>
+  <a class="btn" href="viewer/">Open the viewer</a>
+</div>
+
+<h2>Plugins</h2>
+<p class="small">Release {{RELEASE}} · catalogue: <a href="plugins.json">plugins.json</a></p>
+<div class="grid">
+<!--PLUGINS-->
+</div>
+
+<h2>Installing a plugin</h2>
+<ol>
+  <li>Download the zip and unzip it. It holds one folder named after the plugin id (for example <code>cvs2-4k-upscale</code>).</li>
+  <li>Move that folder into the port's plugin folder, <code>&lt;save dir&gt;/plugins/</code>. On macOS that is
+    <code>~/Library/Application Support/cvs2/plugins/</code>.</li>
+  <li>Turn it on in <code>&lt;save dir&gt;/plugins.json</code>, or in the launcher:
+<pre>{"format": 1, "enabled": ["cvs2-4k-upscale", "cvs2-hd-pack"]}</pre></li>
+</ol>
+<p class="small">At most one render plugin and one gameplay plugin are active at a time. A plugin the game can't use is
+  logged to <code>game.log</code> and skipped.</p>
+
+<footer class="small">
+  <p>Unofficial fan project, not affiliated with or endorsed by Capcom or SNK. Capcom vs. SNK 2 and its characters
+    and artwork belong to their owners. See <a href="https://github.com/{{REPO}}/blob/main/LEGAL.md">LEGAL.md</a>.</p>
+  <p><a href="https://github.com/{{REPO}}">Source on GitHub</a></p>
+</footer>
+</main></body></html>

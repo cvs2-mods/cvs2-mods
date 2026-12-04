@@ -1,0 +1,249 @@
+<!doctype html>
+<!-- Frame data viewer. Data: data/index.json + data/chars/<CODE>.json + data/atlas/<set>-<page>.webp, made by
+     scripts/viewer_data.py from a decomp checkout and published as the viewer-data.zip release asset (disc-derived,
+     never in git). All paths are relative, so it works under any GitHub Pages subpath. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CvS2 frame data viewer</title><style>
+:root{color-scheme:light dark;--bg:#16181c;--fg:#e8e8e8;--mute:#9aa0a6;--card:#22252b;--line:#33373e;--ok:#3fb950;--bad:#f0883e;--acc:#3d6fd9}
+@media (prefers-color-scheme:light){:root{--bg:#f6f7f9;--fg:#1d1f23;--mute:#5f6368;--card:#fff;--line:#dadce0}}
+body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--fg);display:flex;height:100vh}
+#side{width:300px;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:10px;gap:6px;flex:none;box-sizing:border-box}
+#side select,#side input[type=search]{width:100%;box-sizing:border-box}
+#side a{color:var(--mute);font-size:12px}
+#moves{flex:1;overflow:auto;border:1px solid var(--line);border-radius:5px}
+.mv{padding:4px 6px;cursor:pointer;border-bottom:1px solid var(--line)}.mv:hover,.mv.sel{background:var(--card)}
+.mv .k{color:var(--mute);font:12px ui-monospace,monospace;margin-right:4px}.mv .atk{color:var(--bad);font-size:11px}
+#main{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+#head h2{margin:0 0 2px;font-size:17px}.small{color:var(--mute);font-size:12px}
+#ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#ctl button{background:var(--card);color:var(--fg);border:1px solid var(--line);padding:3px 10px;border-radius:4px;cursor:pointer}
+#ctl button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#wrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+canvas{background:repeating-conic-gradient(#8882 0 25%,#0000 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:6px;image-rendering:pixelated;max-width:100%}
+#scrub{width:100%}
+table{border-collapse:collapse;font:12px ui-monospace,monospace}
+td,th{padding:2px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+tr.rec{cursor:pointer}tr.rec:hover{background:var(--card)}tr.rec.sel{background:var(--acc);color:#fff}
+#stats td{border:none;padding:1px 8px 1px 0}
+.sw{display:inline-block;width:10px;height:10px;border:2px solid;vertical-align:-2px;margin-right:3px}
+label{white-space:nowrap}
+#msg{color:var(--bad)}
+button,select,input{font:inherit}
+@media (max-width:760px){body{flex-direction:column;height:auto}#side{width:auto;border-right:none;border-bottom:1px solid var(--line)}#moves{max-height:40vh}}
+</style></head><body>
+<div id="side">
+  <a href="../">← CvS2 mods</a>
+  <select id="char" aria-label="Character"></select>
+  <input id="q" type="search" placeholder="filter: name, label, input, kind/no" aria-label="Filter moves">
+  <div class="small"><label><input id="named" type="checkbox" checked> labelled or named only</label>
+    <label><input id="atkonly" type="checkbox"> with attack boxes</label></div>
+  <div id="count" class="small"></div>
+  <div id="moves" role="listbox" aria-label="Moves"></div>
+</div>
+<div id="main">
+  <div id="msg"></div>
+  <div id="head"></div>
+  <div id="ctl">
+    <button id="prev" title="previous record (←)">◀ rec</button>
+    <button id="fprev" title="previous frame (,)">‹ frame</button>
+    <button id="play" title="play / pause (space), 60 frames a second">▶ play</button>
+    <button id="fnext" title="next frame (.)">frame ›</button>
+    <button id="next" title="next record (→)">rec ▶</button>
+    <span id="pos" class="small"></span>
+    <label>zoom <select id="zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label><input id="flip" type="checkbox"> mirror (dir set)</label>
+    <label><input id="showspr" type="checkbox" checked> sprite</label>
+    <label><span class="sw" style="border-color:#4da3ff"></span><input id="bhead" type="checkbox" checked>head</label>
+    <label><span class="sw" style="border-color:#3fb950"></span><input id="bbody" type="checkbox" checked>body</label>
+    <label><span class="sw" style="border-color:#e3b341"></span><input id="bfoot" type="checkbox" checked>foot</label>
+    <label><span class="sw" style="border-color:#ff4d4d"></span><input id="batk" type="checkbox" checked>attack</label>
+  </div>
+  <input id="scrub" type="range" min="1" max="1" value="1" aria-label="Frame">
+  <div id="wrap"><canvas id="cv" width="640" height="440"></canvas><div id="side2"><table id="stats"></table></div></div>
+  <div class="small">Boxes are [x, y, w, h]: centre and half-sizes from the character position (the cross), y up; x &lt; 0 is in front.
+    A negative half-size (dashed) makes hit_range_ck's (u16) sum compare always pass on that axis. Records play straight through
+    (pl_char_move); code-driven moves re-time them in game, so their export numbers come from the handler, not this list.
+    t ≤ 0 records last 256 + t frames when played straight (in game a handler leaves them).</div>
+  <table id="recs"></table>
+</div>
+<script>
+'use strict';
+const DATA_DIR = 'data/';
+const $ = id => document.getElementById(id);
+let INDEX = null, CH = null, MV = null, REC = 0, FRAME = 1, timer = null;
+const COL = {head: '#4da3ff', body: '#3fb950', foot: '#e3b341', atk: '#ff4d4d'};
+const chars = new Map(), atlases = new Map();
+const dur = r => (r.t & 0xFF) || 256;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fmt = v => v === null || v === undefined ? '–' : v;
+const getJSON = p => fetch(DATA_DIR + p).then(r => {
+  if (!r.ok) throw new Error('viewer data missing (' + r.status + ' on ' + p + '): this site was deployed without viewer-data.zip');
+  return r.json();
+});
+
+function atlas(set, page) {  // one image per atlas page; sprites are cut out of it in draw()
+  const k = set + '-' + page;
+  if (!atlases.has(k)) {
+    const i = new Image();
+    i.onload = draw; i.onerror = draw;
+    i.src = DATA_DIR + 'atlas/' + k + '.webp';
+    atlases.set(k, i);
+  }
+  return atlases.get(k);
+}
+
+function moveName(m) {
+  return m.name || m.label || (m.alias_of ? '= ' + m.alias_of : '(unlabelled)');
+}
+
+function listMoves() {
+  const q = $('q').value.trim().toLowerCase(), named = $('named').checked, atk = $('atkonly').checked;
+  const box = $('moves'); box.textContent = '';
+  let n = 0;
+  for (const m of CH.moves) {
+    if (named && !m.label && !m.name && !m.alias_of) continue;
+    if (atk && !m.geometry.records.some(r => r.atk)) continue;
+    const key = m.kind + '/' + m.no;
+    if (q && ![m.name, m.label, m.input, key, m.alias_of].some(s => s && String(s).toLowerCase().includes(q))) continue;
+    const d = document.createElement('div');
+    d.className = 'mv' + (m === MV ? ' sel' : ''); d.setAttribute('role', 'option');
+    d.innerHTML = '<span class="k">' + esc(key) + '</span>' + esc(moveName(m)) + (m.input ? ' <span class="small">' + esc(m.input) + '</span>' : '')
+      + (m.geometry.records.some(r => r.atk) ? ' <span class="atk">●</span>' : '');
+    d.onclick = () => selectMove(m);
+    box.appendChild(d); n++;
+  }
+  $('count').textContent = n + ' of ' + CH.moves.length + ' animations';
+}
+
+async function selectChar(id, keep) {
+  stop();
+  const entry = INDEX.characters.find(c => c.id === +id);
+  $('char').value = entry.id;
+  if (!chars.has(entry.id)) chars.set(entry.id, await getJSON(entry.file));
+  CH = chars.get(entry.id);
+  for (let p = 0; p < CH.atlas_pages; p++) atlas(CH.sprite_set, p);  // preload
+  const m = keep && CH.moves.find(m => m.kind + '/' + m.no === keep) || CH.moves.find(m => (m.kind === 3 || m.kind === 2) && m.geometry.records.some(r => r.atk)) || CH.moves[0];
+  selectMove(m);
+}
+
+function selectMove(m) {
+  stop();
+  MV = m; FRAME = 1;
+  listMoves();
+  const recs = m.geometry.records, total = recs.reduce((a, r) => a + dur(r), 0);
+  $('scrub').max = total;
+  const s = [['startup', m.startup], ['active', m.active], ['recovery', m.recovery], ['total', m.total],
+             ['adv hit', m.adv_hit], ['adv block', m.adv_block], ['hits', m.hits], ['damage', m.damage && m.damage.col16],
+             ['stun', m.stun], ['code-driven', m.code ? 'yes' : 'no']];
+  $('stats').innerHTML = s.map(([k, v]) => '<tr><td class="small">' + k + '</td><td>' + esc(fmt(v)) + '</td></tr>').join('');
+  $('head').innerHTML = '<h2>' + esc(CH.name) + ' · ' + esc(moveName(m)) + '</h2><div class="small">kind ' + esc(m.kind) + ' no ' + esc(m.no)
+    + (m.input ? ' · input ' + esc(m.input) : '') + (m.label ? ' · ' + esc(m.label) : '') + ' · ' + recs.length + ' records, '
+    + total + ' frames played straight, ends ' + esc(m.geometry.end) + (m.geometry.loop_to !== null ? ' to record ' + m.geometry.loop_to : '')
+    + ' · sprite set ' + CH.sprite_set + '</div>';
+  const bx = b => b ? '[' + b.join(', ') + ']' : '';
+  $('recs').innerHTML = '<tr><th>#</th><th>frame</th><th>t</th><th>flags</th><th>spr</th><th>head</th><th>body</th><th>foot</th><th>ATK</th></tr>'
+    + recs.map((r, i) => '<tr class="rec" data-i="' + i + '"><td>' + i + '</td><td>' + r.frame + '</td><td>' + r.t + '</td><td>'
+      + r.flags.toString(16).padStart(2, '0') + '</td><td>' + (r.spr < 0 ? '–' : '0x' + r.spr.toString(16)) + '</td><td>' + bx(r.hurt.head)
+      + '</td><td>' + bx(r.hurt.body) + '</td><td>' + bx(r.hurt.foot) + '</td><td>' + (r.atk ? r.atk.index + ' ' + bx(r.atk.box) : '') + '</td></tr>').join('');
+  for (const tr of $('recs').querySelectorAll('tr.rec')) tr.onclick = () => seekRec(+tr.dataset.i);
+  try { history.replaceState(null, '', '#' + CH.code + '/' + m.kind + '/' + m.no); } catch (e) { /* no history */ }
+  seek(1);
+}
+
+function recAt(f) {
+  const recs = MV.geometry.records;
+  for (let i = 0; i < recs.length; i++) if (f < recs[i].frame + dur(recs[i])) return i;
+  return recs.length - 1;
+}
+
+function seek(f) {
+  FRAME = Math.max(1, Math.min(+$('scrub').max, f));
+  REC = recAt(FRAME);
+  $('scrub').value = FRAME;
+  for (const tr of $('recs').querySelectorAll('tr.rec')) tr.classList.toggle('sel', +tr.dataset.i === REC);
+  const r = MV.geometry.records[REC];
+  $('pos').textContent = 'frame ' + FRAME + ' / ' + $('scrub').max + ' · record ' + REC + ' (' + (FRAME - r.frame + 1) + ' of ' + dur(r) + ')';
+  draw();
+}
+const seekRec = i => seek(MV.geometry.records[Math.max(0, Math.min(MV.geometry.records.length - 1, i))].frame);
+
+function step() {
+  const g = MV.geometry, recs = g.records, last = recs[recs.length - 1];
+  if (FRAME < last.frame + dur(last) - 1 && !(g.end === 'hold' && REC === recs.length - 1)) return seek(FRAME + 1);
+  if (g.end === 'loop' && g.loop_to !== null) return seek(recs[g.loop_to].frame);
+  if (g.end === 'hold' && REC === recs.length - 1) return stop();
+  seek(1);
+}
+function stop() { if (timer) clearInterval(timer); timer = null; $('play').classList.remove('on'); $('play').textContent = '▶ play'; }
+function play() {
+  if (timer) return stop();
+  if (MV.geometry.end === 'hold' && REC === MV.geometry.records.length - 1) seek(1);
+  timer = setInterval(step, 1000 / 60); $('play').classList.add('on'); $('play').textContent = '❚❚ pause';
+}
+
+function draw() {
+  if (!MV) return;
+  const cv = $('cv'), cx = cv.getContext('2d'), z = +$('zoom').value, flip = $('flip').checked;
+  const r = MV.geometry.records[REC];
+  cv.width = 320 * z; cv.height = 220 * z;
+  const ax = cv.width / 2, ay = cv.height - 30 * z, sx = flip ? -1 : 1;
+  cx.imageSmoothingEnabled = false;
+  cx.strokeStyle = '#8888'; cx.lineWidth = 1;
+  cx.beginPath(); cx.moveTo(0, ay + .5); cx.lineTo(cv.width, ay + .5); cx.stroke();  // ground (y = 0)
+  const o = CH.sprites[r.spr];
+  if ($('showspr').checked && r.spr >= 0 && o) {
+    const [w, h, ox, oy, page, sx0, sy0] = o, i = atlas(CH.sprite_set, page);
+    if (i.complete && i.naturalWidth) {
+      cx.save(); cx.translate(ax, ay); cx.scale(sx * z, z);
+      cx.drawImage(i, sx0, sy0, w, h, ox, oy, w, h);  // top-left = position + origin (ss.py frames.txt)
+      cx.restore();
+    }
+  } else if (r.spr >= 0 && !o) {
+    cx.fillStyle = '#9aa0a6'; cx.font = 12 * Math.min(z, 2) + 'px system-ui'; cx.fillText('sprite 0x' + r.spr.toString(16) + ' not in set ' + CH.sprite_set, 8, 18);
+  }
+  const box = (b, col) => {
+    const [x, y, w, h] = b, X = ax + sx * x * z, Y = ay - y * z, W = Math.abs(w) * z, H = Math.abs(h) * z;
+    cx.strokeStyle = col; cx.fillStyle = col + '33'; cx.lineWidth = 2;
+    cx.setLineDash(w < 0 || h < 0 ? [6, 4] : []);
+    cx.fillRect(X - W, Y - H, 2 * W, 2 * H); cx.strokeRect(X - W + 1, Y - H + 1, 2 * W - 2, 2 * H - 2);
+    cx.setLineDash([]);
+  };
+  for (const p of ['foot', 'body', 'head']) if (r.hurt[p] && $('b' + p).checked) box(r.hurt[p], COL[p]);
+  if (r.atk && $('batk').checked) box(r.atk.box, COL.atk);
+  cx.strokeStyle = '#fff'; cx.lineWidth = 1;  // character position
+  cx.beginPath(); cx.moveTo(ax - 6, ay + .5); cx.lineTo(ax + 6, ay + .5); cx.moveTo(ax + .5, ay - 6); cx.lineTo(ax + .5, ay + 6); cx.stroke();
+}
+
+addEventListener('keydown', e => {
+  if (!MV || e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range' || e.target.tagName === 'SELECT') return;
+  const k = {ArrowLeft: () => seekRec(REC - (FRAME === MV.geometry.records[REC].frame ? 1 : 0)), ArrowRight: () => seekRec(REC + 1),
+             ',': () => seek(FRAME - 1), '.': () => seek(FRAME + 1), ' ': play,
+             ArrowUp: () => moveBy(-1), ArrowDown: () => moveBy(1)}[e.key];
+  if (k) { e.preventDefault(); stop(); if (e.key === ' ') play(); else k(); }
+});
+function moveBy(d) {
+  const els = [...$('moves').children], i = els.findIndex(x => x.classList.contains('sel'));
+  const t = els[Math.max(0, Math.min(els.length - 1, i + d))];
+  if (t) { t.click(); t.scrollIntoView({block: 'nearest'}); }
+}
+
+const fail = e => { $('msg').textContent = String(e.message || e); };
+$('prev').onclick = () => { stop(); seekRec(REC - (FRAME === MV.geometry.records[REC].frame ? 1 : 0)); };
+$('next').onclick = () => { stop(); seekRec(REC + 1); };
+$('fprev').onclick = () => { stop(); seek(FRAME - 1); };
+$('fnext').onclick = () => { stop(); seek(FRAME + 1); };
+$('play').onclick = play;
+$('scrub').oninput = () => { stop(); seek(+$('scrub').value); };
+$('char').onchange = () => selectChar($('char').value).catch(fail);
+for (const id of ['q', 'named', 'atkonly']) $(id).oninput = listMoves;
+for (const id of ['zoom', 'flip', 'showspr', 'bhead', 'bbody', 'bfoot', 'batk']) $(id).onchange = draw;
+
+getJSON('index.json').then(d => {
+  INDEX = d;
+  $('char').innerHTML = d.characters.map(c => '<option value="' + c.id + '">' + esc(c.code + ' · ' + c.name) + '</option>').join('');
+  const [code, kind, no] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const c = d.characters.find(c => c.code === code) || d.characters[0];
+  return selectChar(c.id, kind !== undefined ? kind + '/' + no : null);
+}).catch(fail);
+</script>
+</body></html>

@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Sync plugin manifests from a decomp checkout, build the release zips and write index/plugins.json.
+
+  python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer]
+
+1. Sync (tracked in git; nothing here is disc-derived):
+     port/plugins/cvs2-4k-upscale/plugin.json  -> plugins/cvs2-4k-upscale/plugin.json
+     assets/hd/pack/plugin.json                -> plugins/cvs2-hd-pack/plugin.json
+     tools/plugin_pro_pack.py                  -> plugins/cvs2-pro/build_pro_pack.py
+2. Build dist/ (release assets; gitignored):
+     cvs2-4k-upscale-<version>.zip   the manifest folder
+     cvs2-hd-pack-<version>.zip      the decomp's assets/hd/pack (disc-derived)
+     viewer-data.zip                 build/viewer-data (scripts/viewer_data.py; disc-derived)
+3. Write index/plugins.json: the catalogue the site (and the launcher) reads, with each asset's size, sha256 and URL.
+
+It never publishes: it prints the `gh release create` command for you to run."""
+import argparse, datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+DIST, VIEWER = ROOT / 'dist', ROOT / 'build/viewer-data'
+SYNC = [('port/plugins/cvs2-4k-upscale/plugin.json', 'plugins/cvs2-4k-upscale/plugin.json'),
+        ('assets/hd/pack/plugin.json', 'plugins/cvs2-hd-pack/plugin.json'),
+        ('tools/plugin_pro_pack.py', 'plugins/cvs2-pro/build_pro_pack.py')]
+STORED = {'.png', '.webp', '.zip'}  # already compressed
+
+
+def repo_slug(given):
+    if given:
+        return given
+    if os.environ.get('GITHUB_REPOSITORY'):
+        return os.environ['GITHUB_REPOSITORY']
+    url = subprocess.run(['git', '-C', ROOT, 'remote', 'get-url', 'origin'], capture_output=True, text=True).stdout.strip()
+    m = re.search(r'github\.com[:/](.+?/.+?)(?:\.git)?$', url)
+    return m.group(1) if m else 'OWNER/cvs2-mods'
+
+
+def sync(decomp):
+    for src, dst in SYNC:
+        s, d = decomp / src, ROOT / dst
+        if not s.exists():
+            print(f'  skip {dst}: {s} not found')
+            continue
+        if d.exists() and d.read_bytes() == s.read_bytes():
+            continue
+        shutil.copyfile(s, d)
+        print(f'  updated {dst}')
+
+
+def zip_dir(src, out, top):
+    """Zip src/** as top/**; deterministic order, no macOS debris."""
+    with zipfile.ZipFile(out, 'w') as z:
+        for p in sorted(src.rglob('*')):
+            if p.is_dir() or p.name == '.DS_Store':
+                continue
+            kind = zipfile.ZIP_STORED if p.suffix.lower() in STORED else zipfile.ZIP_DEFLATED
+            z.write(p, f'{top}/{p.relative_to(src)}' if top else str(p.relative_to(src)), compress_type=kind)
+    return out
+
+
+def asset_entry(path, repo, tag):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for block in iter(lambda: f.read(1 << 20), b''):
+            h.update(block)
+    return {'asset': path.name, 'size': path.stat().st_size, 'sha256': h.hexdigest(),
+            'url': f'https://github.com/{repo}/releases/download/{tag}/{path.name}'}
+
+
+def manifest_fields(m):
+    return {k: m[k] for k in ('id', 'name', 'version', 'kind', 'min_engine', 'description') if k in m}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--decomp', type=pathlib.Path, required=True)
+    ap.add_argument('--tag', default='v' + datetime.date.today().strftime('%Y.%m.%d'))
+    ap.add_argument('--repo', help='OWNER/NAME on GitHub (default: origin remote)')
+    ap.add_argument('--skip-hd', action='store_true', help='keep the HD pack entry of the current catalogue')
+    ap.add_argument('--skip-viewer', action='store_true', help='do not rebuild or zip the viewer data')
+    a = ap.parse_args()
+    repo, decomp = repo_slug(a.repo), a.decomp.resolve()
+    old_index = json.loads((ROOT / 'index/plugins.json').read_text()) if (ROOT / 'index/plugins.json').exists() else {}
+    old = {p['id']: p for p in old_index.get('plugins') or []}
+
+    print('sync from', decomp)
+    sync(decomp)
+    DIST.mkdir(exist_ok=True)
+    plugins, assets = [], []
+
+    m = json.loads((ROOT / 'plugins/cvs2-4k-upscale/plugin.json').read_text())
+    z = zip_dir(ROOT / 'plugins/cvs2-4k-upscale', DIST / f'{m["id"]}-{m["version"]}.zip', m['id'])
+    plugins.append(manifest_fields(m) | {'distribution': 'release', 'disc_derived': False} | asset_entry(z, repo, a.tag))
+    assets.append(z)
+
+    m = json.loads((ROOT / 'plugins/cvs2-hd-pack/plugin.json').read_text())
+    if a.skip_hd:
+        keep = old.get(m['id']) or manifest_fields(m) | {'distribution': 'release', 'disc_derived': True}
+        plugins.append(keep)
+        print('  HD pack: kept', keep.get('asset', '(not released yet)'))
+    else:
+        pack = decomp / 'assets/hd/pack'
+        if not (pack / 'manifest.json').exists():
+            sys.exit(f'{pack} has no manifest.json: build the HD pack in the decomp first (docs/hd-pipeline.md)')
+        print('  zipping HD pack (large) ...')
+        z = zip_dir(pack, DIST / f'{m["id"]}-{m["version"]}.zip', m['id'])
+        plugins.append(manifest_fields(m) | {'distribution': 'release', 'disc_derived': True} | asset_entry(z, repo, a.tag))
+        assets.append(z)
+
+    sys.path.insert(0, str(ROOT / 'plugins/cvs2-pro'))
+    import build_pro_pack  # stdlib only; its manifest() is the plugin.json the local build writes
+    m = build_pro_pack.manifest([])
+    plugins.append(manifest_fields(m) | {'distribution': 'recipe', 'disc_derived': True,
+                                         'recipe': 'plugins/cvs2-pro/README.md'})
+
+    viewer = None
+    if not a.skip_viewer:
+        subprocess.run([sys.executable, ROOT / 'scripts/viewer_data.py', '--decomp', decomp, '--out', VIEWER], check=True)
+        z = zip_dir(VIEWER, DIST / 'viewer-data.zip', '')
+        viewer = asset_entry(z, repo, a.tag)
+        assets.append(z)
+    else:
+        viewer = old_index.get('viewer')
+
+    index = {'format': 1, 'game': 'SLUS-20246', 'repo': repo, 'release': a.tag,
+             'generated': datetime.date.today().isoformat(), 'plugins': plugins, 'viewer': viewer}
+    (ROOT / 'index/plugins.json').write_text(json.dumps(index, indent=2) + '\n')
+    print('wrote index/plugins.json')
+    for p in assets:
+        print(f'  {p.relative_to(ROOT)}  {p.stat().st_size / 2**20:.1f} MiB')
+    print('\nTo publish (review first):')
+    print(f'  gh release create {a.tag} --repo {repo} --title "{a.tag}" ' + ' '.join(str(p.relative_to(ROOT)) for p in assets))
+    print('  git add index/plugins.json plugins && git commit -m "release ' + a.tag + '" && git push')
+
+
+if __name__ == '__main__':
+    main()

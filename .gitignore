@@ -1,0 +1,14 @@
+# Disc-derived or generated: release assets, never committed
+build/
+dist/
+_site/
+viewer/data/
+plugins/*/ss/
+plugins/*/tex/
+plugins/*/afs02/
+plugins/*/index.json
+plugins/*/manifest.json
+plugins/*/data_patches.bin
+__pycache__/
+.venv/
+.DS_Store
