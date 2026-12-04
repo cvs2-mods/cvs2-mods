@@ -23,10 +23,10 @@ window.BACKLOG = {
    "depends": [],
    "read": [
     "plugins/cvs2-pro/README.md",
-    "decomp: docs/pro-rules.md (Native runtime), port/tools/pro_rules.py, docs/plugins.md (Gameplay plugins)"
+    "decomp: P188, docs/pro-rules.md (Native runtime), port/tools/pro_rules.py, docs/plugins.md (Gameplay plugins)"
    ],
    "title": "Move the PRO rules code into the cvs2-pro plugin",
-   "description": "User 2026-12-04: the PRO rules belong with the PRO plugin, not in the decomp. Today the native port builds them in: the decomp's port/tools/pro_rules.py rewrites 13 functions of src/ into vanilla/PRO variants switched by port_rules_pro(), because plugins are data only (decomp TD-112 retired native plugin libraries). Blocked until the decomp's port can load rule code from a gameplay plugin (a decomp ticket the user raises there, e.g. a sandboxed wasm module per rule set). Then: build the PRO rules module here from the PRO change list, ship it inside cvs2-pro, and have the decomp drop its built-in PRO rules.",
+   "description": "User 2026-12-04: the PRO rules belong with the PRO plugin, not in the decomp. Today the native port builds them in: the decomp's port/tools/pro_rules.py rewrites 13 functions of src/ into vanilla/PRO variants switched by port_rules_pro(), because plugins are data only (decomp TD-112 retired native plugin libraries). Blocked on decomp P188 (gameplay plugins carry their own rule code; the decomp then drops its built-in PRO variants). Then: build the PRO rules module here from the PRO change list, ship it inside cvs2-pro, and have the decomp drop its built-in PRO rules.",
    "done_when": "cvs2-pro carries its own rule code; a native port built without any PRO code plays PRO rules with the plugin on (boot line shows the plugin's rules; Sagat near stand HP startup 7 -> 9, damage 1,680 -> 1,596 as in decomp P184) and vanilla with it off.",
    "note": ""
   },
