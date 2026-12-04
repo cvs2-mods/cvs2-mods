@@ -2,7 +2,8 @@
   "format": 1,
   "game": "SLUS-20246",
   "repo": "cvs2-mods/cvs2-mods",
-  "release": null,
+  "release": "v2026.12.04",
+  "generated": "2026-12-04",
   "plugins": [
     {
       "id": "cvs2-4k-upscale",
@@ -12,7 +13,11 @@
       "min_engine": 1,
       "description": "Draws the game on the GPU at the whole multiple that covers your display (3x on 1080p, 5x on 4K) from the original disc assets; 2D sprites stay crisp pixels (nearest), 3D stage parts bilinear.",
       "distribution": "release",
-      "disc_derived": false
+      "disc_derived": false,
+      "asset": "cvs2-4k-upscale-1.1.0.zip",
+      "size": 453,
+      "sha256": "14a917eeccf97fed3019112c7704032352e87e27cc1bc05c8fe574ae92e7dcac",
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/cvs2-4k-upscale-1.1.0.zip"
     },
     {
       "id": "cvs2-hd-pack",
@@ -22,7 +27,11 @@
       "min_engine": 1,
       "description": "Slop-scaled texture pack for Capcom vs SNK 2. Upscales textutes and menu sprites to 4x their original size.",
       "distribution": "release",
-      "disc_derived": true
+      "disc_derived": true,
+      "asset": "cvs2-hd-pack-0.1.0.zip",
+      "size": 814387293,
+      "sha256": "6e41d5228943267eaa8cfa80b0aad85bf8d1cdf4fef14833aabd9839d8e419a8",
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/cvs2-hd-pack-0.1.0.zip"
     },
     {
       "id": "cvs2-pro",
@@ -36,5 +45,10 @@
       "recipe": "plugins/cvs2-pro/README.md"
     }
   ],
-  "viewer": null
+  "viewer": {
+    "asset": "viewer-data.zip",
+    "size": 9801420,
+    "sha256": "21f10668c7ed3b37d56e4eb91d01ba582aa1d37998eba179308bd0e26080e9f1",
+    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/viewer-data.zip"
+  }
 }
