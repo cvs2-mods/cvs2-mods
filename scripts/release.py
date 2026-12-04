@@ -9,7 +9,7 @@
      tools/plugin_pro_pack.py                  -> plugins/cvs2-pro/build_pro_pack.py
 2. Build dist/ (release assets; gitignored):
      cvs2-4k-upscale-<version>.zip   the manifest folder
-     cvs2-hd-pack-<version>.zip      the decomp's assets/hd/pack (disc-derived)
+     cvs2-hd-pack-<version>.zip      the decomp's assets/hd/pack minus HD_EXCLUDE classes (disc-derived)
      viewer-data.zip                 build/viewer-data (scripts/viewer_data.py; disc-derived)
 3. Write index/plugins.json: the catalogue the site (and the launcher) reads, with each asset's size, sha256 and URL.
 
@@ -22,6 +22,9 @@ SYNC = [('port/plugins/cvs2-4k-upscale/plugin.json', 'plugins/cvs2-4k-upscale/pl
         ('assets/hd/pack/plugin.json', 'plugins/cvs2-hd-pack/plugin.json'),
         ('tools/plugin_pro_pack.py', 'plugins/cvs2-pro/build_pro_pack.py')]
 STORED = {'.png', '.webp', '.zip'}  # already compressed
+# HD pack scope (user, 2026-12-04): character sprites are not upscaled; the 4K upscale plugin draws them well
+# enough (nearest). Every other catalogue class ships: menu, portrait, stage, hud_font, effect, other.
+HD_EXCLUDE = {'char_sprite'}
 
 
 def repo_slug(given):
@@ -54,6 +57,27 @@ def zip_dir(src, out, top):
                 continue
             kind = zipfile.ZIP_STORED if p.suffix.lower() in STORED else zipfile.ZIP_DEFLATED
             z.write(p, f'{top}/{p.relative_to(src)}' if top else str(p.relative_to(src)), compress_type=kind)
+    return out
+
+
+def zip_hd_pack(pack, manifest_json, out, top):
+    """Zip the HD pack with only the in-scope keys: manifest.json and index.json are filtered to match."""
+    man = json.loads((pack / 'manifest.json').read_text())
+    keep = {k: v for k, v in man['entries'].items() if v.get('class') not in HD_EXCLUDE}
+    dropped = len(man['entries']) - len(keep)
+    missing = [k for k in keep if not (pack / f'{k}.png').exists()]
+    if missing:
+        sys.exit(f'{len(missing)} in-scope pack keys have no PNG, first {missing[0]}')
+    man = dict(man, entries=keep, count=len(keep), untraced=[])
+    idx = json.loads((pack / 'index.json').read_text())
+    idx = dict(idx, entries={k: v for k, v in idx['entries'].items() if k in keep})
+    with zipfile.ZipFile(out, 'w') as z:
+        z.writestr(f'{top}/plugin.json', manifest_json.read_bytes(), zipfile.ZIP_DEFLATED)
+        z.writestr(f'{top}/manifest.json', json.dumps(man, indent=1), zipfile.ZIP_DEFLATED)
+        z.writestr(f'{top}/index.json', json.dumps(idx), zipfile.ZIP_DEFLATED)
+        for k in sorted(keep):
+            z.write(pack / f'{k}.png', f'{top}/{k}.png', compress_type=zipfile.ZIP_STORED)
+    print(f'  HD pack: {len(keep)} keys, {dropped} left out ({", ".join(sorted(HD_EXCLUDE))})')
     return out
 
 
@@ -102,7 +126,7 @@ def main():
         if not (pack / 'manifest.json').exists():
             sys.exit(f'{pack} has no manifest.json: build the HD pack in the decomp first (docs/hd-pipeline.md)')
         print('  zipping HD pack (large) ...')
-        z = zip_dir(pack, DIST / f'{m["id"]}-{m["version"]}.zip', m['id'])
+        z = zip_hd_pack(pack, ROOT / 'plugins/cvs2-hd-pack/plugin.json', DIST / f'{m["id"]}-{m["version"]}.zip', m['id'])
         plugins.append(manifest_fields(m) | {'distribution': 'release', 'disc_derived': True} | asset_entry(z, repo, a.tag))
         assets.append(z)
 

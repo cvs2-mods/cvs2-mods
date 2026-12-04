@@ -20,6 +20,7 @@
       "version": "0.1.0",
       "kind": "texture-pack",
       "min_engine": 1,
+      "description": "Slop-scaled texture pack for Capcom vs SNK 2. Upscales textutes and menu sprites to 4x their original size.",
       "distribution": "release",
       "disc_derived": true
     },

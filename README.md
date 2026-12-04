@@ -12,6 +12,7 @@ See [LEGAL.md](LEGAL.md) for what is made from the game and where it lives.
 | Path | What |
 |---|---|
 | `plugins/<id>/` | plugin manifests (tracked); pack contents never are |
+| `plugins/cvs2-hd-pack/` | HD pack manifest and its scope (see its README: no character sprites) |
 | `plugins/cvs2-pro/` | recipe and builder: PRO is built locally, never distributed |
 | `index/plugins.json` | the catalogue: every plugin with its release asset URL, size and sha256 (for the site and the launcher) |
 | `viewer/` | the frame data viewer (static page; data from `viewer-data.zip`) |
