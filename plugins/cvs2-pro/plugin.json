@@ -3,14 +3,14 @@
   "game": "SLUS-20246",
   "id": "cvs2-pro",
   "name": "Capcom vs SNK 2 PRO",
-  "version": "1.0",
+  "version": "1.1",
   "kind": "gameplay",
-  "min_engine": 1,
+  "min_engine": 2,
   "author": "Justin Gibbins",
   "url": "https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/",
   "description": "Capcom vs. SNK 2 PRO by Justin Gibbins: EO fixes, roll cancelling, balance and text. Native port only.",
   "gameplay": {
-    "rules": "pro",
+    "rules": "rules.wasm",
     "afs": [
       {
         "archive": 2,

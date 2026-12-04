@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the release zips from a decomp checkout and this repository, and write index/plugins.json.
 
-  python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer] [--skip-pro] [--iso ISO] [--xdelta PATCH]
+  python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer] [--skip-pro] [--iso ISO] [--xdelta PATCH] [--wasm-boot DIR]
 
 1. Sync: the decomp's HD pipeline writes assets/hd/pack/plugin.json -> plugins/cvs2-hd-pack/plugin.json.
    The 4K manifest and the PRO builder live here (plugins/), nowhere else.
@@ -9,7 +9,9 @@
      cvs2-4k-upscale-<version>.zip   the manifest folder
      cvs2-hd-pack-<version>.zip      the decomp's assets/hd/pack minus HD_EXCLUDE classes (disc-derived)
      cvs2-pro-<version>.zip          built by plugins/cvs2-pro/build_pro_pack.py from your ISO and the PRO
-                                     patch (redistributed with the PRO author's permission; credit.json)
+                                     patch, with rules.wasm from plugins/cvs2-pro/rules/build_rules.py and a
+                                     decomp port build (--wasm-boot) (redistributed with the PRO author's
+                                     permission; credit.json)
      viewer-data.zip                 build/viewer-data (scripts/viewer_data.py; disc-derived)
 3. Write index/plugins.json: the catalogue the site (and the launcher) reads, with each asset's size, sha256 and URL.
 
@@ -102,6 +104,7 @@ def main():
     ap.add_argument('--skip-pro', action='store_true', help='keep the PRO entry of the current catalogue')
     ap.add_argument('--iso', type=pathlib.Path, help='retail SLUS-20246 image for the PRO build (default <decomp>/Capcom vs SNK 2 PS2.iso)')
     ap.add_argument('--xdelta', type=pathlib.Path, help='the PRO patch (default inputs/, else <decomp>/CvS2PRO/)')
+    ap.add_argument('--wasm-boot', type=pathlib.Path, help='decomp port build dir (WASM_BOOT) for the PRO rule module (rules.wasm)')
     a = ap.parse_args()
     repo, decomp = repo_slug(a.repo), a.decomp.resolve()
     old_index = json.loads((ROOT / 'index/plugins.json').read_text()) if (ROOT / 'index/plugins.json').exists() else {}
@@ -145,12 +148,20 @@ def main():
         for f, what in ((iso, '--iso (your retail SLUS-20246 image)'), (xdelta, '--xdelta (the PRO patch)')):
             if not f.exists():
                 sys.exit(f'{f} not found: pass {what}, or --skip-pro')
+        if not a.wasm_boot or not (a.wasm_boot / 'guest_symbols.txt').exists():
+            sys.exit('pass --wasm-boot DIR, a decomp port build (make -C port bootslice-native WASM_BOOT=DIR NATIVE_BOOT=...), '
+                     'for the PRO rule module, or --skip-pro')
         out = ROOT / 'build/cvs2-pro'
         if out.exists():
             shutil.rmtree(out)
+        print('  building PRO rule module ...')
+        rules = ROOT / 'build/cvs2-pro-rules/rules.wasm'
+        rules.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([sys.executable, ROOT / 'plugins/cvs2-pro/rules/build_rules.py', '--decomp', decomp,
+                        '--wasm-boot', a.wasm_boot, '-o', rules], check=True)
         print('  building PRO pack ...')
         subprocess.run([sys.executable, ROOT / 'plugins/cvs2-pro/build_pro_pack.py', '--iso', iso, '--xdelta', xdelta,
-                        '--out', out], check=True)
+                        '--rules', rules, '--out', out], check=True)
         # The built plugin.json is the source of truth (its AFS entry list depends on the patch); keep a tracked copy.
         shutil.copyfile(out / 'plugin.json', ROOT / 'plugins/cvs2-pro/plugin.json')
         m = json.loads((out / 'plugin.json').read_text())

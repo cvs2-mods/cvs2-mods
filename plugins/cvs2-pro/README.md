@@ -15,15 +15,21 @@ redistributed with the author's permission. For the full change list and the ori
 3. Turn it on in the launcher, or in `<save dir>/plugins.json`: `{"format": 1, "enabled": ["cvs2-pro"]}`.
 
 It is a gameplay plugin: it runs in the native port, not the recomp player. `game.log` shows
-`[boot] gameplay plugin cvs2-pro, rules pro, 78 data patches` when it is active. The PRO rules themselves are built
-into the native port; the plugin holds the PRO data (41 AFS02 entries and the ELF data patches) and switches them on.
+`[boot] gameplay plugin cvs2-pro, rules rules.wasm (13 hooks), 78 data patches` when it is active. The plugin
+carries the PRO game logic as a rule module (`rules.wasm`, 13 game functions) and the PRO data (41 AFS02 entries
+and the ELF data patches). It needs a port with rule-module support (`min_engine` 2).
 
 ## How the release is built
 
-`scripts/release.py` runs `build_pro_pack.py` (a copy of the decomp's `tools/plugin_pro_pack.py`, synced by the
-release; fix it there) on a retail SLUS-20246 image and the PRO xdelta, checks both hashes, and zips the result.
-You can run it yourself instead of downloading:
+`scripts/release.py` builds `rules.wasm` with `rules/build_rules.py` (the PRO edits in `rules/pro_changes.py`,
+applied to the vanilla functions of a decomp port build), then runs `build_pro_pack.py` on a retail SLUS-20246
+image and the PRO xdelta, checks both hashes, and zips the result. You can run it yourself instead of downloading:
 
 ```bash
-python3 plugins/cvs2-pro/build_pro_pack.py --iso "PATH/Capcom vs SNK 2.iso" --xdelta "PATH/Capcom vs SNK 2 Pro.xdelta"
+make -C "PATH/Capcom vs SNK 2/port" bootslice-native WASM_BOOT=WASM_DIR NATIVE_BOOT=NATIVE_DIR
+python3 plugins/cvs2-pro/rules/build_rules.py --decomp "PATH/Capcom vs SNK 2" --wasm-boot WASM_DIR -o rules.wasm
+python3 plugins/cvs2-pro/build_pro_pack.py --iso "PATH/Capcom vs SNK 2.iso" --xdelta "PATH/Capcom vs SNK 2 Pro.xdelta" --rules rules.wasm
 ```
+
+The module links game functions and data by name. A newer port keeps loading it unless one of those names changes;
+then the port refuses it and names the symbol, and `rules.wasm` must be rebuilt.

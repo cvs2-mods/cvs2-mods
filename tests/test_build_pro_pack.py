@@ -118,7 +118,8 @@ class ProPackTest(unittest.TestCase):
 
     def test_manifest(self):
         m = pp.manifest({513: b'', 6: b''})
-        self.assertEqual((m['kind'], m['id'], m['gameplay']['rules']), ('gameplay', 'cvs2-pro', 'pro'))
+        self.assertEqual((m['kind'], m['id'], m['min_engine'], m['gameplay']['rules']),
+                         ('gameplay', 'cvs2-pro', 2, 'rules.wasm'))
         self.assertEqual(m['gameplay']['afs'], [{'archive': 2, 'dir': 'afs02', 'entries': [6, 513]}])
 
 

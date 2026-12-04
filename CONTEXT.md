@@ -23,7 +23,7 @@ published on GitHub Pages (https://cvs2-mods.github.io/cvs2-mods/) with the plug
   (GitHub's 100 MB file limit); `inputs/` (your ISO, the PRO xdelta) stays local.
 - Credit third-party work in the plugin's `credit.json`, README, LEGAL and the release notes (CvS2 PRO: Justin
   Gibbins, https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/, redistributed with his permission).
-- Releases: `scripts/release.py --decomp PATH` → review `dist/` → bump the version of any plugin whose content
+- Releases: `scripts/release.py --decomp PATH --wasm-boot DIR` (a decomp port build, for the PRO rule module) → review `dist/` → bump the version of any plugin whose content
   changed → run the printed `gh release create` → commit and push `index/plugins.json`. Ask the user before
   publishing a release or pushing.
 - Verify: `python3 scripts/check.py`, `python3 -m unittest discover tests`, and a local `scripts/build_site.py` build.
@@ -46,4 +46,4 @@ published on GitHub Pages (https://cvs2-mods.github.io/cvs2-mods/) with the plug
 
 ## Status (max 3 lines; replace, never append)
 - Release v2026.12.04 live: cvs2-4k-upscale 1.1.0, cvs2-hd-pack 0.1.0 (no character sprites), cvs2-pro 1.0, viewer data.
-- PRO rules code still lives in the decomp's port (B01 waits on code-carrying plugins there).
+- cvs2-pro 1.1 (rules.wasm, min_engine 2) built and verified, not yet released; release needs `--wasm-boot`.
