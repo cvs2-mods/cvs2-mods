@@ -2,7 +2,7 @@
   "format": 1,
   "game": "SLUS-20246",
   "repo": "cvs2-mods/cvs2-mods",
-  "release": "v2026.12.04",
+  "release": "v2026.12.04.1",
   "generated": "2026-12-04",
   "plugins": [
     {
@@ -17,7 +17,7 @@
       "asset": "cvs2-4k-upscale-1.1.0.zip",
       "size": 453,
       "sha256": "14a917eeccf97fed3019112c7704032352e87e27cc1bc05c8fe574ae92e7dcac",
-      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/cvs2-4k-upscale-1.1.0.zip"
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04.1/cvs2-4k-upscale-1.1.0.zip"
     },
     {
       "id": "cvs2-hd-pack",
@@ -36,16 +36,16 @@
     {
       "id": "cvs2-pro",
       "name": "Capcom vs SNK 2 PRO",
-      "version": "1.0",
+      "version": "1.1",
       "kind": "gameplay",
-      "min_engine": 1,
+      "min_engine": 2,
       "description": "Capcom vs. SNK 2 PRO by Justin Gibbins: EO fixes, roll cancelling, balance and text. Native port only.",
       "distribution": "release",
       "disc_derived": true,
-      "asset": "cvs2-pro-1.0.zip",
-      "size": 3844567,
-      "sha256": "0819056a891b1d39dc355f7e14519128eb733496049e6665b7adc398c551dbac",
-      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/cvs2-pro-1.0.zip",
+      "asset": "cvs2-pro-1.1.zip",
+      "size": 3848032,
+      "sha256": "53b043ad61a9877793df8f2f4dd6eb8bc37c1ce794671d25e458739084fed376",
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04.1/cvs2-pro-1.1.zip",
       "credit": {
         "name": "Justin Gibbins",
         "url": "https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/",
