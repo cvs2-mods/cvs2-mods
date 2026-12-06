@@ -1,6 +1,6 @@
 # Builds the site and deploys it to GitHub Pages (Settings > Pages > Source: GitHub Actions).
 # The viewer data is disc-derived, so it is not in git: this job downloads viewer-data.zip from the
-# release named in index/plugins.json. Without it the site deploys and the viewer says its data is missing.
+# viewer.url in index/plugins.json (checked against its sha256). Without it the viewer says its data is missing.
 name: pages
 on:
   push:
@@ -26,11 +26,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(python3 -c "import json;print(json.load(open('index/plugins.json')).get('release') or '')")
-          if [ -n "$tag" ] && gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern viewer-data.zip --dir build; then
+          read -r url sha < <(python3 -c "import json;v=json.load(open('index/plugins.json')).get('viewer') or {};print(v.get('url',''),v.get('sha256',''))")
+          mkdir -p build
+          if [ -n "$url" ] && curl -fsSL -o build/viewer-data.zip "$url" \
+             && echo "$sha  build/viewer-data.zip" | sha256sum -c --quiet; then
             mkdir -p build/viewer-data && unzip -q build/viewer-data.zip -d build/viewer-data
           else
-            echo "::warning::no viewer-data.zip in release '$tag'; deploying without viewer data"
+            echo "::warning::viewer data not fetched from '$url'; deploying without viewer data"
           fi
       - name: Build
         run: python3 scripts/build_site.py --viewer-data build/viewer-data
