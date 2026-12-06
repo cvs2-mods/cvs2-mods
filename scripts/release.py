@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the release zips from a decomp checkout and this repository, and write index/plugins.json.
 
-  python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer] [--skip-pro] [--iso ISO] [--xdelta PATCH] [--wasm-boot DIR]
+  python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer] [--skip-framedata] [--skip-pro] [--iso ISO] [--xdelta PATCH] [--wasm-boot DIR]
 
 1. Sync: the decomp's HD pipeline writes assets/hd/pack/plugin.json -> plugins/cvs2-hd-pack/plugin.json.
    The 4K manifest and the PRO builder live here (plugins/), nowhere else.
@@ -13,13 +13,15 @@
                                      decomp port build (--wasm-boot) (redistributed with the PRO author's
                                      permission; credit.json)
      viewer-data.zip                 build/viewer-data (scripts/viewer_data.py; disc-derived)
+     cvs2-framedata-<schema>.json    the decomp's frame data export with its harness timings, written by the same
+                                     viewer_data.py run (disc-derived), and FRAMEDATA.md, its schema
 3. Write index/plugins.json: the catalogue the site (and the launcher) reads, with each asset's size, sha256 and URL.
 
 It never publishes: it prints the `gh release create` command for you to run."""
 import argparse, datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DIST, VIEWER = ROOT / 'dist', ROOT / 'build/viewer-data'
+DIST, VIEWER, BUILD = ROOT / 'dist', ROOT / 'build/viewer-data', ROOT / 'build'
 SYNC = [('assets/hd/pack/plugin.json', 'plugins/cvs2-hd-pack/plugin.json')]
 STORED = {'.png', '.webp', '.zip'}  # already compressed
 # HD pack scope (user, 2026-12-04): character sprites are not upscaled; the 4K upscale plugin draws them well
@@ -101,6 +103,7 @@ def main():
     ap.add_argument('--repo', help='OWNER/NAME on GitHub (default: origin remote)')
     ap.add_argument('--skip-hd', action='store_true', help='keep the HD pack entry of the current catalogue')
     ap.add_argument('--skip-viewer', action='store_true', help='do not rebuild or zip the viewer data')
+    ap.add_argument('--skip-framedata', action='store_true', help='keep the frame data JSON entry of the current catalogue')
     ap.add_argument('--skip-pro', action='store_true', help='keep the PRO entry of the current catalogue')
     ap.add_argument('--iso', type=pathlib.Path, help='retail SLUS-20246 image for the PRO build (default <decomp>/Capcom vs SNK 2 PS2.iso)')
     ap.add_argument('--xdelta', type=pathlib.Path, help='the PRO patch (default inputs/, else <decomp>/CvS2PRO/)')
@@ -169,21 +172,39 @@ def main():
         plugins.append(manifest_fields(m) | {'distribution': 'release', 'disc_derived': True} | asset_entry(z, repo, a.tag))
         assets.append(z)
 
-    viewer = None
+    viewer = framedata = None
+    if not (a.skip_viewer and a.skip_framedata):
+        for old_fd in BUILD.glob('cvs2-framedata-*.json'):
+            old_fd.unlink()
+        subprocess.run([sys.executable, ROOT / 'scripts/viewer_data.py', '--decomp', decomp, '--out', VIEWER,
+                        '--framedata', BUILD] + (['--framedata-only'] if a.skip_viewer else []), check=True)
     if not a.skip_viewer:
-        subprocess.run([sys.executable, ROOT / 'scripts/viewer_data.py', '--decomp', decomp, '--out', VIEWER], check=True)
         z = zip_dir(VIEWER, DIST / 'viewer-data.zip', '')
         viewer = asset_entry(z, repo, a.tag)
         assets.append(z)
     else:
         viewer = old_index.get('viewer')
+    if not a.skip_framedata:
+        for old_fd in DIST.glob('cvs2-framedata-*.json'):
+            old_fd.unlink()
+        fd = next(BUILD.glob('cvs2-framedata-*.json'))
+        meta = json.loads(fd.read_text())['meta']
+        shutil.copyfile(fd, DIST / fd.name)
+        shutil.copyfile(ROOT / 'FRAMEDATA.md', DIST / 'FRAMEDATA.md')
+        framedata = asset_entry(DIST / fd.name, repo, a.tag) | {
+            'schema': meta['schema']['version'], 'decomp_git': (meta.get('build') or {}).get('git'),
+            'doc': f'https://github.com/{repo}/blob/main/FRAMEDATA.md'}
+        assets += [DIST / fd.name, DIST / 'FRAMEDATA.md']
+    else:
+        framedata = old_index.get('framedata')
 
     for p in plugins:  # credit.json: who made a plugin we redistribute (shown on the site and in release notes)
         c = ROOT / 'plugins' / p['id'] / 'credit.json'
         if c.exists():
             p['credit'] = json.loads(c.read_text())
     index = {'format': 1, 'game': 'SLUS-20246', 'repo': repo, 'release': a.tag,
-             'generated': datetime.date.today().isoformat(), 'plugins': plugins, 'viewer': viewer}
+             'generated': datetime.date.today().isoformat(), 'plugins': plugins, 'viewer': viewer,
+             'framedata': framedata}
     (ROOT / 'index/plugins.json').write_text(json.dumps(index, indent=2) + '\n')
     print('wrote index/plugins.json')
     for p in assets:

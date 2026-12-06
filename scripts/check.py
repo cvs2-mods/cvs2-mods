@@ -42,5 +42,14 @@ for p in idx.get('plugins', []):
     if p.get('distribution') == 'recipe' and not (ROOT / p.get('recipe', '')).exists():
         err(f'index: {p["id"]} recipe {p.get("recipe")} is missing')
 
+fd = idx.get('framedata')
+if fd:
+    if not re.fullmatch(r'[0-9a-f]{64}', fd.get('sha256', '')) or not re.fullmatch(r'\d+\.\d+\.\d+', fd.get('schema', '')):
+        err('index: framedata needs a sha256 and a schema version')
+    if fd.get('asset') != f'cvs2-framedata-{fd.get("schema")}.json':
+        err(f'index: framedata asset {fd.get("asset")!r} must be cvs2-framedata-<schema>.json')
+if not (ROOT / 'FRAMEDATA.md').exists():
+    err('FRAMEDATA.md (the frame data schema) is missing')
+
 print('\n'.join(errors) or 'OK')
 sys.exit(1 if errors else 0)

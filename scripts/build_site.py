@@ -3,7 +3,8 @@
 
   python3 scripts/build_site.py [--viewer-data build/viewer-data] [--out _site]
 
-  site/*            -> _site/            (index.html gets the plugin cards from index/plugins.json)
+  site/*            -> _site/            (index.html gets the plugin cards and the frame data JSON link
+                                          from index/plugins.json)
   viewer/*          -> _site/viewer/
   index/plugins.json -> _site/plugins.json  (the catalogue, for the launcher)
   --viewer-data DIR -> _site/viewer/data/  (in CI: the unzipped viewer-data.zip release asset)
@@ -42,6 +43,17 @@ def card(p, repo):
             f'<p>{e(p.get("description", ""))}</p><code>{e(p["id"])}</code>{action}</article>')
 
 
+def framedata(f, repo):
+    """Download line for the frame data JSON (release asset) and its schema doc."""
+    if not f or not f.get('url'):
+        return ''
+    e = html.escape
+    doc = f.get('doc') or f'https://github.com/{repo}/blob/main/FRAMEDATA.md'
+    return (f'<p class="small">All the data as one JSON file: <a href="{e(f["url"])}">{e(f["asset"])}</a> '
+            f'({size(f["size"])}, schema v{e(f["schema"])}, sha256 {e(f["sha256"][:16])}…) · '
+            f'<a href="{e(doc)}">schema and field notes</a></p>')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--viewer-data', type=pathlib.Path)
@@ -62,6 +74,7 @@ def main():
     cards = '\n'.join(card(p, index['repo']) for p in index['plugins']) or '<p class="small">No plugins yet.</p>'
     page.write_text(page.read_text()
                     .replace('<!--PLUGINS-->', cards)
+                    .replace('<!--FRAMEDATA-->', framedata(index.get('framedata'), index['repo']))
                     .replace('{{REPO}}', html.escape(index['repo']))
                     .replace('{{RELEASE}}', html.escape(index.get('release') or 'unreleased'))
                     .replace('{{VIEWER}}', viewer))

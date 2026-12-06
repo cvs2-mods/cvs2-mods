@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """Build the frame data viewer's data from a decomp checkout.
 
-  python3 scripts/viewer_data.py --decomp "../Capcom vs SNK 2" [--out build/viewer-data]
+  python3 scripts/viewer_data.py --decomp "../Capcom vs SNK 2" [--out build/viewer-data] [--framedata build]
+                                 [--harness try/framedata_measured.json | --no-harness] [--framedata-only]
 
 The decomp checkout must be set up (its README "Setup": disc/ extracted, .venv with splat for the move labels).
 This script runs the decomp's own tools in that checkout:
-  tools/framedata.py export --json   the frame data export (moves, boxes, labels; decomp docs/chardata.md)
+  tools/framedata.py export --json OUT --harness H
+                                     the frame data export (moves, boxes, labels; schema: FRAMEDATA.md). --harness
+                                     (default the checkout's try/framedata_measured.json, the native-port harness
+                                     record) gives chained and code-driven moves their measured timings
   tools/ss.py dump SET DIR           sprite frames into the checkout's assets/ss/<set>/ (frames/NNNN.png, frames.txt)
+
+Writes <framedata>/cvs2-framedata-<meta.schema.version>.json, the export as the decomp wrote it (the published
+frame data; release.py ships it). --framedata-only stops there (no Pillow needed).
 
 Writes <out>/:
   index.json            {"meta", "characters": [{id, code, name, sprite_set, file}]}
@@ -16,12 +23,12 @@ Writes <out>/:
 
 Everything written is disc-derived; it ships as the viewer-data.zip release asset (too many binary files for git).
 Needs Pillow with WebP (pip install -r requirements.txt)."""
-import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse, json, pathlib, re, shutil, subprocess, sys
 
 try:
     from PIL import Image, features
 except ImportError:
-    sys.exit('Pillow is missing: pip install -r requirements.txt')
+    Image = features = None
 
 ATLAS_W, PAGE_H, PAD = 2048, 4096, 1
 
@@ -50,13 +57,33 @@ def decomp_python(decomp):
     return str(v) if v.exists() else sys.executable
 
 
-def viewer_doc(decomp, tmp):
-    """The decomp's frame data export plus each character's sprite set and the origin of every sprite its moves
-    use. Runs the checkout's own commands (framedata.py export, ss.py dump) from its root."""
+HARNESS = 'try/framedata_measured.json'  # in the decomp checkout: tools/framedata.py measure output
+
+
+def export_framedata(decomp, harness, out_dir):
+    """Run the decomp's frame data export (with the harness record unless harness is None) and keep it as
+    out_dir/cvs2-framedata-<schema version>.json, byte for byte. Returns (path, parsed doc)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp = out_dir / 'cvs2-framedata.tmp.json'
+    cmd = [decomp_python(decomp), 'tools/framedata.py', 'export', '--json', str(tmp)]
+    if harness is not None:
+        if not (decomp / harness).exists():
+            sys.exit(f'{decomp / harness} not found: run the decomp\'s harness measure, pass --harness, or --no-harness')
+        cmd += ['--harness', str(harness)]
+    subprocess.run(cmd, cwd=decomp, check=True)
+    doc = json.loads(tmp.read_text())
+    ver = doc['meta']['schema']['version']
+    if doc['meta']['schema'].get('name') != 'cvs2-framedata' or not re.fullmatch(r'\d+\.\d+\.\d+', ver):
+        sys.exit(f'unexpected export schema {doc["meta"]["schema"]}')
+    out = out_dir / f'cvs2-framedata-{ver}.json'
+    tmp.replace(out)
+    return out, doc
+
+
+def viewer_doc(decomp, doc):
+    """The frame data export plus each character's sprite set and the origin of every sprite its moves use.
+    Runs the checkout's ss.py dump from its root where a sprite set is not dumped yet."""
     py = decomp_python(decomp)
-    export = tmp / 'export.json'
-    subprocess.run([py, 'tools/framedata.py', 'export', '--json', str(export)], cwd=decomp, check=True)
-    doc = json.loads(export.read_text())
     for c in doc['characters']:
         st = sprite_set(c['id'])
         d = decomp / 'assets/ss' / str(st)
@@ -121,15 +148,26 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--decomp', type=pathlib.Path, required=True, help='decomp checkout with assets/fd and assets/ss')
     ap.add_argument('--out', type=pathlib.Path, default=pathlib.Path('build/viewer-data'))
+    ap.add_argument('--framedata', type=pathlib.Path, default=pathlib.Path('build'),
+                    help='directory for cvs2-framedata-<version>.json (default build/)')
+    ap.add_argument('--harness', type=pathlib.Path, default=pathlib.Path(HARNESS),
+                    help=f'harness record, relative to the decomp checkout (default {HARNESS})')
+    ap.add_argument('--no-harness', action='store_true', help='disc numbers only (no measured timings)')
+    ap.add_argument('--framedata-only', action='store_true', help='write the frame data JSON, skip the viewer data')
     a = ap.parse_args()
-    if not features.check('webp'):
-        sys.exit('this Pillow has no WebP support')
     decomp = a.decomp.resolve()
     out = a.out.resolve()
     if not (decomp / 'tools/framedata.py').exists() or not (decomp / 'disc').exists():
-        sys.exit(f'{decomp}: not a set-up decomp checkout (needs tools/fd_export.py and disc/; see its README "Setup")')
-    with tempfile.TemporaryDirectory() as tmp:
-        data = viewer_doc(decomp, pathlib.Path(tmp))
+        sys.exit(f'{decomp}: not a set-up decomp checkout (needs tools/framedata.py and disc/; see its README "Setup")')
+    if not a.framedata_only and (features is None or not features.check('webp')):
+        sys.exit('Pillow with WebP is missing: pip install -r requirements.txt')
+    fd, doc = export_framedata(decomp, None if a.no_harness else a.harness, a.framedata.resolve())
+    m = doc['meta']
+    print(f'{fd}: schema {m["schema"]["version"]}, decomp {(m.get("build") or {}).get("git", "?")}, '
+          f'{sum(len(c["moves"]) for c in doc["characters"])} moves')
+    if a.framedata_only:
+        return
+    data = viewer_doc(decomp, doc)
     a.out = out
     if a.out.exists():
         shutil.rmtree(a.out)
