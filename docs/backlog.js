@@ -50,6 +50,23 @@ window.BACKLOG = {
    "description": "User 2026-12-05: plugins must be self-contained; cvs2-4k-upscale is only a plugin.json switching engine features (render_scale fit, texture_filter sprite=nearest,poly=bilinear). Decomp P199 makes render scale and texture filters game settings in the game's own Options menu (VIDEO, with a '4K CRISP' choice equal to the plugin) and retires the render plugin kind: the game, launcher and recomp player refuse render manifests, pointing at Options > VIDEO. Once P199 is Done there: remove plugins/cvs2-4k-upscale, its catalogue entry in index/plugins.json, its handling in scripts/release.py and its mentions in site/index.html, LEGAL.md, plugins/cvs2-hd-pack/README.md and CONTEXT.md; the next release notes say 4K is now set in the game's Options (VIDEO) and the old plugin can be removed. The v2026.12.04 release asset stays as published unless the user decides otherwise.",
    "done_when": "No file in this repo ships or names cvs2-4k-upscale except the release notes' removal line; check.py, the unit tests and a local build_site.py pass; the site lists only cvs2-hd-pack and cvs2-pro.",
    "note": "2026-12-05: waits on decomp P199 (render settings) being Done."
+  },
+  {
+   "id": "B04",
+   "order": 4,
+   "phase": "A1",
+   "size": "S",
+   "status": "In progress",
+   "depends": [],
+   "read": [
+    "scripts/viewer_data.py",
+    "scripts/release.py",
+    "decomp docs/chardata.md \"Frame data schema v1\""
+   ],
+   "title": "Publish the frame data JSON (schema v1.0.0)",
+   "description": "User 2026-12-06: the full frame data JSON is published here, next to the viewer, not in the decomp. Build it from the decomp's `framedata.py export --json --harness try/framedata_measured.json` (measured timings for chained and code-driven moves), ship the schema doc with it, and release it as an asset with a catalogue entry.",
+   "done_when": "viewer_data.py writes cvs2-framedata-<schema version>.json reproducibly; release.py ships it and FRAMEDATA.md; the release is published after the user's OK.",
+   "note": "opus-5.5 2026-12-06: claimed."
   }
  ]
 };
