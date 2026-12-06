@@ -2,8 +2,8 @@
   "format": 1,
   "game": "SLUS-20246",
   "repo": "cvs2-mods/cvs2-mods",
-  "release": "v2026.12.04.1",
-  "generated": "2026-12-04",
+  "release": "v2026.12.06",
+  "generated": "2026-12-06",
   "plugins": [
     {
       "id": "cvs2-4k-upscale",
@@ -56,8 +56,17 @@
   ],
   "viewer": {
     "asset": "viewer-data.zip",
-    "size": 9801420,
-    "sha256": "21f10668c7ed3b37d56e4eb91d01ba582aa1d37998eba179308bd0e26080e9f1",
-    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/viewer-data.zip"
+    "size": 9992552,
+    "sha256": "60b062ab4d43f486d8c3939df1c6d9d7851b902304e95eb20ffe079156ec5bfa",
+    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.06/viewer-data.zip"
+  },
+  "framedata": {
+    "asset": "cvs2-framedata-1.0.0.json",
+    "size": 6726734,
+    "sha256": "9fc7218e8417b62a88045fb1d179c8727dfaf8d7513e46bbe29b1cd866181b0b",
+    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.06/cvs2-framedata-1.0.0.json",
+    "schema": "1.0.0",
+    "decomp_git": "aef931c29a43ea5a88438acb3195f71504d8072b",
+    "doc": "https://github.com/cvs2-mods/cvs2-mods/blob/main/FRAMEDATA.md"
   }
 }

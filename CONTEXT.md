@@ -45,5 +45,4 @@ published on GitHub Pages (https://cvs2-mods.github.io/cvs2-mods/) with the plug
 - Ticket `note`s: 1–3 sentences (what changed, how verified, limits). No narration.
 
 ## Status (max 3 lines; replace, never append)
-- Release v2026.12.04 live: cvs2-4k-upscale 1.1.0, cvs2-hd-pack 0.1.0 (no character sprites), cvs2-pro 1.0, viewer data.
-- cvs2-pro 1.1 (rules.wasm, min_engine 2) built and verified, not yet released; release needs `--wasm-boot`.
+- Live: v2026.12.06 frame data JSON (schema 1.0.0, harness timings, FRAMEDATA.md) + viewer data; v2026.12.04.1 cvs2-4k-upscale 1.1.0, cvs2-pro 1.1; v2026.12.04 cvs2-hd-pack 0.1.0.

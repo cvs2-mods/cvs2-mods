@@ -15,5 +15,22 @@ window.BACKLOG_ARCHIVE = [
   "description": "User 2026-12-04: the PRO rules belong with the PRO plugin, not in the decomp. Today the native port builds them in: the decomp's port/tools/pro_rules.py rewrites 13 functions of src/ into vanilla/PRO variants switched by port_rules_pro(), because plugins are data only (decomp TD-112 retired native plugin libraries). Blocked on decomp P188 (gameplay plugins carry their own rule code; the decomp then drops its built-in PRO variants). Then: build the PRO rules module here from the PRO change list, ship it inside cvs2-pro, and have the decomp drop its built-in PRO rules.",
   "done_when": "cvs2-pro carries its own rule code; a native port built without any PRO code plays PRO rules with the plugin on (boot line shows the plugin's rules; Sagat near stand HP startup 7 -> 9, damage 1,680 -> 1,596 as in decomp P184) and vanilla with it off.",
   "note": "2026-12-04: rules/pro_changes.py + rules/build_rules.py build rules.wasm (13 hooks) from a decomp port build; pack v1.1 min_engine 2. fd_harness on a decomp-main build: Sagat 5HP 9/1,596 with, 7/1,680 without; Vice 1,433; boot line shows rules.wasm. Not yet released."
+ },
+ {
+  "id": "B04",
+  "order": 4,
+  "phase": "A1",
+  "size": "S",
+  "status": "Done",
+  "depends": [],
+  "read": [
+   "scripts/viewer_data.py",
+   "scripts/release.py",
+   "decomp docs/chardata.md \"Frame data schema v1\""
+  ],
+  "title": "Publish the frame data JSON (schema v1.0.0)",
+  "description": "User 2026-12-06: the full frame data JSON is published here, next to the viewer, not in the decomp. Build it from the decomp's `framedata.py export --json --harness try/framedata_measured.json` (measured timings for chained and code-driven moves), ship the schema doc with it, and release it as an asset with a catalogue entry.",
+  "done_when": "viewer_data.py writes cvs2-framedata-<schema version>.json reproducibly; release.py ships it and FRAMEDATA.md; the release is published after the user's OK.",
+  "note": "2026-12-06: viewer_data.py keeps the decomp harness export as cvs2-framedata-<schema>.json (identical moves to the decomp reference file) and feeds the viewer from it; release.py ships it with FRAMEDATA.md and a framedata catalogue entry. Released in v2026.12.06 (decomp aef931c); unit tests, check.py, site build pass; viewer not opened in a browser."
  }
 ];
