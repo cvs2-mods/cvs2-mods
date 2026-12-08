@@ -8,7 +8,7 @@ published on GitHub Pages (https://cvs2-mods.github.io/cvs2-mods/) with the plug
 - `viewer/` — frame data viewer (static page); `site/` — landing page; `index/plugins.json` — the catalogue.
 - `scripts/` — `viewer_data.py`, `release.py`, `build_site.py`, `check.py`; `tests/` — unit tests.
 - `docs/backlog.js` — every to-do, as tickets. Board: `docs/backlog.html`. `tools/backlog.mjs` — backlog CLI.
-- `.github/workflows/pages.yml` — check, test, build and deploy the site on push and release.
+- `.github/workflows/pages.yml` — check, test, build and deploy the site on push to main.
 
 ## Relationship to the decomp
 - This is a separate project. The decomp (`~/Sites/Capcom vs SNK 2`, github.com/mrbrainz/cvs2-decomp) is an **input**:
