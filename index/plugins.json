@@ -2,8 +2,8 @@
   "format": 1,
   "game": "SLUS-20246",
   "repo": "cvs2-mods/cvs2-mods",
-  "release": "v2026.12.06",
-  "generated": "2026-12-06",
+  "release": "v2026.12.08",
+  "generated": "2026-12-08",
   "plugins": [
     {
       "id": "cvs2-4k-upscale",
@@ -17,7 +17,7 @@
       "asset": "cvs2-4k-upscale-1.1.0.zip",
       "size": 453,
       "sha256": "14a917eeccf97fed3019112c7704032352e87e27cc1bc05c8fe574ae92e7dcac",
-      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04.1/cvs2-4k-upscale-1.1.0.zip"
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.08/cvs2-4k-upscale-1.1.0.zip"
     },
     {
       "id": "cvs2-hd-pack",
@@ -31,7 +31,7 @@
       "asset": "cvs2-hd-pack-0.1.0.zip",
       "size": 814387293,
       "sha256": "6e41d5228943267eaa8cfa80b0aad85bf8d1cdf4fef14833aabd9839d8e419a8",
-      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04/cvs2-hd-pack-0.1.0.zip"
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.08/cvs2-hd-pack-0.1.0.zip"
     },
     {
       "id": "cvs2-pro",
@@ -45,7 +45,7 @@
       "asset": "cvs2-pro-1.1.zip",
       "size": 3848032,
       "sha256": "53b043ad61a9877793df8f2f4dd6eb8bc37c1ce794671d25e458739084fed376",
-      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.04.1/cvs2-pro-1.1.zip",
+      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.08/cvs2-pro-1.1.zip",
       "credit": {
         "name": "Justin Gibbins",
         "url": "https://romhackplaza.org/romhacks/capcom-vs-snk-2-pro-playstation-2/",
@@ -58,13 +58,13 @@
     "asset": "viewer-data.zip",
     "size": 9992552,
     "sha256": "60b062ab4d43f486d8c3939df1c6d9d7851b902304e95eb20ffe079156ec5bfa",
-    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.06/viewer-data.zip"
+    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.08/viewer-data.zip"
   },
   "framedata": {
     "asset": "cvs2-framedata-1.0.0.json",
     "size": 6726734,
     "sha256": "9fc7218e8417b62a88045fb1d179c8727dfaf8d7513e46bbe29b1cd866181b0b",
-    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.06/cvs2-framedata-1.0.0.json",
+    "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.08/cvs2-framedata-1.0.0.json",
     "schema": "1.0.0",
     "decomp_git": "aef931c29a43ea5a88438acb3195f71504d8072b",
     "doc": "https://github.com/cvs2-mods/cvs2-mods/blob/main/FRAMEDATA.md"
