@@ -6,20 +6,6 @@
   "generated": "2026-12-08",
   "plugins": [
     {
-      "id": "cvs2-4k-upscale",
-      "name": "4K upscale (original assets)",
-      "version": "1.1.0",
-      "kind": "render",
-      "min_engine": 1,
-      "description": "Draws the game on the GPU at the whole multiple that covers your display (3x on 1080p, 5x on 4K) from the original disc assets; 2D sprites stay crisp pixels (nearest), 3D stage parts bilinear.",
-      "distribution": "release",
-      "disc_derived": false,
-      "asset": "cvs2-4k-upscale-1.1.0.zip",
-      "size": 453,
-      "sha256": "14a917eeccf97fed3019112c7704032352e87e27cc1bc05c8fe574ae92e7dcac",
-      "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.08/cvs2-4k-upscale-1.1.0.zip"
-    },
-    {
       "id": "cvs2-hd-pack",
       "name": "CvS2 HD textures and sprites",
       "version": "0.1.0",

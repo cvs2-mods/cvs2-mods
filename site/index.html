@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-viewer="{{VIEWER}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CvS2 mods: plugins and frame data</title>
-<meta name="description" content="Plugins for the Capcom vs. SNK 2 native port (4K render, HD sprites, PRO rules) and a frame data viewer.">
+<meta name="description" content="Plugins for the Capcom vs. SNK 2 native port (HD textures, PRO rules) and a frame data viewer.">
 <style>
 :root{color-scheme:light dark;--bg:#16181c;--fg:#e8e8e8;--mute:#9aa0a6;--card:#22252b;--line:#33373e;--acc:#3d6fd9;--warn:#f0883e}
 @media (prefers-color-scheme:light){:root{--bg:#f6f7f9;--fg:#1d1f23;--mute:#5f6368;--card:#fff;--line:#dadce0}}
@@ -49,13 +49,13 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding-top:16px}
 
 <h2>Installing a plugin</h2>
 <ol>
-  <li>Download the zip and unzip it. It holds one folder named after the plugin id (for example <code>cvs2-4k-upscale</code>).</li>
+  <li>Download the zip and unzip it. It holds one folder named after the plugin id (for example <code>cvs2-hd-pack</code>).</li>
   <li>Move that folder into the port's plugin folder, <code>&lt;save dir&gt;/plugins/</code>. On macOS that is
     <code>~/Library/Application Support/cvs2/plugins/</code>.</li>
   <li>Turn it on in <code>&lt;save dir&gt;/plugins.json</code>, or in the launcher:
-<pre>{"format": 1, "enabled": ["cvs2-4k-upscale", "cvs2-hd-pack"]}</pre></li>
+<pre>{"format": 1, "enabled": ["cvs2-hd-pack", "cvs2-pro"]}</pre></li>
 </ol>
-<p class="small">At most one render plugin and one gameplay plugin are active at a time. A plugin the game can't use is
+<p class="small">At most one gameplay plugin is active at a time. A plugin the game can't use is
   logged to <code>game.log</code> and skipped.</p>
 
 <footer class="small">

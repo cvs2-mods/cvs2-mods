@@ -4,9 +4,8 @@
   python3 scripts/release.py --decomp "../Capcom vs SNK 2" [--tag v2026.12.04] [--skip-hd] [--skip-viewer] [--skip-framedata] [--skip-pro] [--iso ISO] [--xdelta PATCH] [--wasm-boot DIR]
 
 1. Sync: the decomp's HD pipeline writes assets/hd/pack/plugin.json -> plugins/cvs2-hd-pack/plugin.json.
-   The 4K manifest and the PRO builder live here (plugins/), nowhere else.
+   The PRO builder lives here (plugins/), nowhere else.
 2. Build dist/ (release assets; gitignored):
-     cvs2-4k-upscale-<version>.zip   the manifest folder
      cvs2-hd-pack-<version>.zip      the decomp's assets/hd/pack minus HD_EXCLUDE classes (disc-derived)
      cvs2-pro-<version>.zip          built by plugins/cvs2-pro/build_pro_pack.py from your ISO and the PRO
                                      patch, with rules.wasm from plugins/cvs2-pro/rules/build_rules.py and a
@@ -24,8 +23,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIST, VIEWER, BUILD = ROOT / 'dist', ROOT / 'build/viewer-data', ROOT / 'build'
 SYNC = [('assets/hd/pack/plugin.json', 'plugins/cvs2-hd-pack/plugin.json')]
 STORED = {'.png', '.webp', '.zip'}  # already compressed
-# HD pack scope (user, 2026-12-04): character sprites are not upscaled; the 4K upscale plugin draws them well
-# enough (nearest). Every other catalogue class ships: menu, portrait, stage, hud_font, effect, other.
+# HD pack scope (user, 2026-12-04): character sprites are not upscaled; the game's 4K CRISP video setting
+# draws them well enough (nearest). Every other catalogue class ships: menu, portrait, stage, hud_font, effect, other.
 HD_EXCLUDE = {'char_sprite'}
 
 
@@ -117,11 +116,6 @@ def main():
     sync(decomp)
     DIST.mkdir(exist_ok=True)
     plugins, assets = [], []
-
-    m = json.loads((ROOT / 'plugins/cvs2-4k-upscale/plugin.json').read_text())
-    z = zip_dir(ROOT / 'plugins/cvs2-4k-upscale', DIST / f'{m["id"]}-{m["version"]}.zip', m['id'])
-    plugins.append(manifest_fields(m) | {'distribution': 'release', 'disc_derived': False} | asset_entry(z, repo, a.tag))
-    assets.append(z)
 
     m = json.loads((ROOT / 'plugins/cvs2-hd-pack/plugin.json').read_text())
     if a.skip_hd:

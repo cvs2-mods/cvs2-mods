@@ -6,7 +6,7 @@ import json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ID = re.compile(r'^[a-z0-9._-]+$')
-KINDS = {'render', 'texture-pack', 'gameplay'}
+KINDS = {'texture-pack', 'gameplay'}
 errors = []
 
 

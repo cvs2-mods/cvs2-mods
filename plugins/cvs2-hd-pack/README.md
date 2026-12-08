@@ -7,8 +7,8 @@ docs/hd-pipeline.md); `scripts/release.py` zips it as a release asset.
 ## Scope: no character sprites (user decision, 2026-12-04)
 
 Character and game sprites (catalogue class `char_sprite`, the fighters' sprite sets, which also hold their shells
-and effects) are not upscaled. The 4K upscale plugin (`cvs2-4k-upscale`) draws them at the display's whole multiple
-with nearest filtering, which is good enough. `HD_EXCLUDE` in `scripts/release.py` leaves that class out of the zip,
+and effects) are not upscaled. The game's own 4K CRISP setting (Options > VIDEO) draws them at the display's whole
+multiple with nearest filtering, which is good enough. `HD_EXCLUDE` in `scripts/release.py` leaves that class out of the zip,
 including any sprite keys still in the local pack, and filters `manifest.json` and `index.json` to match.
 
-Use the two together: `cvs2-4k-upscale` (render) plus `cvs2-hd-pack` (textures).
+Use the two together: 4K CRISP in the game's Options plus `cvs2-hd-pack`.

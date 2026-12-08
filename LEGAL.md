@@ -9,7 +9,6 @@ Capcom vs. SNK 2, its characters, artwork and trademarks belong to their owners.
 | Part | Where | Made from the game? |
 |---|---|---|
 | Site, viewer code, scripts, plugin manifests | this git repository | No: our own work |
-| 4K upscale plugin | release asset (manifest only) | No |
 | HD texture and sprite pack | release asset | Yes: upscaled from the original art |
 | Frame data viewer data (sprite atlases, move data) | release asset, served by the site | Yes: read from the disc |
 | CvS2 PRO plugin | release asset, built from the disc and the PRO patch | Yes |

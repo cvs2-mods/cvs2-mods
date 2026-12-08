@@ -13,7 +13,7 @@ Stdlib only, so CI needs no installs. Preview: python3 -m http.server -d _site""
 import argparse, html, json, pathlib, shutil
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-KIND = {'render': 'Render', 'texture-pack': 'Texture pack', 'gameplay': 'Gameplay'}
+KIND = {'texture-pack': 'Texture pack', 'gameplay': 'Gameplay'}
 
 
 def size(n):
