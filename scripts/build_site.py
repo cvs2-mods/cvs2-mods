@@ -38,7 +38,9 @@ def card(p, repo):
     c = p.get('credit')
     credit = (f'<div class="credit">by <a href="{e(c["url"])}">{e(c["name"])}</a></div>' if c and c.get('url')
               else f'<div class="credit">by {e(c["name"])}</div>' if c else '')
-    return (f'<article class="card" id="{e(p["id"])}"><h3>{e(p["name"])}</h3>{credit}'
+    art = (f'<img class="art" src="art/{e(p["id"])}.webp" alt="" loading="lazy">'
+           if (ROOT / f'site/art/{p["id"]}.webp').exists() else '')
+    return (f'<article class="card" id="{e(p["id"])}">{art}<h3>{e(p["name"])}</h3>{credit}'
             f'<div class="tags">{"".join(f"<span>{e(t)}</span>" for t in tags)}</div>'
             f'<p>{e(p.get("description", ""))}</p><code>{e(p["id"])}</code>{action}</article>')
 

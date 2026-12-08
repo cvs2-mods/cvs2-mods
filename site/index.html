@@ -2,65 +2,211 @@
 <html lang="en" data-viewer="{{VIEWER}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CvS2 mods: plugins and frame data</title>
 <meta name="description" content="Plugins for the Capcom vs. SNK 2 native port (HD textures, PRO rules) and a frame data viewer.">
+<meta name="theme-color" content="#0d0a14">
 <style>
-:root{color-scheme:light dark;--bg:#16181c;--fg:#e8e8e8;--mute:#9aa0a6;--card:#22252b;--line:#33373e;--acc:#3d6fd9;--warn:#f0883e}
-@media (prefers-color-scheme:light){:root{--bg:#f6f7f9;--fg:#1d1f23;--mute:#5f6368;--card:#fff;--line:#dadce0}}
+:root{color-scheme:dark;--bg:#0d0a14;--panel:#1a1426;--line:#3b2f52;--fg:#fff;--mute:#bdb3cf;--gold:#ffc814;--red:#e3172d;--blue:#1c5fe0;
+  --hit:Impact,Haettenschweiler,"Arial Narrow Bold","Roboto Condensed",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-main{max-width:980px;margin:0 auto;padding:40px 20px 60px}
-h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}h2{font-size:20px;margin:44px 0 12px}h3{margin:0;font-size:17px}
-p{margin:8px 0}.lede{color:var(--mute);font-size:17px;max-width:60ch}.small{color:var(--mute);font-size:13px}
-a{color:var(--acc)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px}
-.card p{flex:1;font-size:14px}
-.card code{font:12px ui-monospace,monospace;color:var(--mute)}
-.tags{display:flex;gap:6px;flex-wrap:wrap}.tags span{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mute)}
-.btn{display:inline-block;text-align:center;background:var(--acc);color:#fff;text-decoration:none;border-radius:6px;padding:7px 12px;font-weight:600;margin-top:4px}
-.btn.ghost{background:none;color:var(--acc);border:1px solid var(--acc)}
-.credit{font-size:13px;color:var(--mute)}
-.sha{font:11px ui-monospace,monospace;color:var(--mute)}
-.hero{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
-[data-viewer=missing] .hero .btn{opacity:.5;pointer-events:none}
-[data-viewer=ok] .hero .nodata{display:none}
-ol{padding-left:20px}li{margin:4px 0}
-pre{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font:13px ui-monospace,monospace}
-footer{margin-top:50px;border-top:1px solid var(--line);padding-top:16px}
-</style></head><body><main>
-<h1>CvS2 mods</h1>
-<p class="lede">Plugins for the Capcom vs. SNK 2 native port, and a frame data viewer with hitboxes for every move.
-  Everything here needs your own copy of the game (SLUS-20246).</p>
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg);overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+h1,h2,h3,.btn,nav,.hud,.vs{font-family:var(--hit);font-weight:400;font-style:italic;text-transform:uppercase;letter-spacing:.02em}
+h1,h2,h3,p{margin:0}
+a{color:var(--gold)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{color:var(--mute);font-size:14px}
 
-<h2>Frame data viewer</h2>
-<div class="hero">
-  <div><strong>Hitboxes and frame data, frame by frame</strong>
-    <p class="small">All 48 characters: startup, active, recovery, advantage, damage, stun, and every
-      head, body, foot and attack box over the sprite.</p>
-    <p class="small nodata">The viewer data is not deployed yet.</p></div>
-  <a class="btn" href="viewer/">Open the viewer</a>
-</div>
-<!--FRAMEDATA-->
+/* VS screen */
+.stage{position:relative;overflow:hidden;background:linear-gradient(105deg,#7d0b1a 0 49.7%,var(--gold) 49.7% 50.3%,#0d318a 50.3%);border-bottom:6px solid var(--gold)}
+.stage::before{content:"";position:absolute;inset:0;background:url(art/fire.webp) bottom/512px 100% repeat-x;mix-blend-mode:screen;opacity:.5}
+.stage::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0003 0 1px,transparent 1px 4px);pointer-events:none}
+.stage .wrap{position:relative;z-index:2;min-height:650px;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:18px;padding-bottom:36px}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;width:100%;align-items:start;font-size:20px;line-height:1.3}
+.bar{height:24px;border:3px solid #fff;background:#500;transform:skewX(-20deg);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(#fff39a,var(--gold) 45%,#ff8a00);transform-origin:right;animation:fill 1s .1s both ease-out}
+.p2 .bar{transform:skewX(20deg)}.p2 .bar i{transform-origin:left}
+.p1{text-align:left}.p2{text-align:right}
+.clock{font-size:52px;line-height:.9;color:var(--gold);padding:0 8px;-webkit-text-stroke:2px #000;paint-order:stroke fill}
+.fighter{--h:540px;position:absolute;bottom:0;z-index:1;height:var(--h);width:auto;filter:drop-shadow(0 0 18px #000a)}
+.ryu{left:min(0px,50% - 130px - 1.03*var(--h));-webkit-mask:linear-gradient(90deg,#000 82%,transparent);mask:linear-gradient(90deg,#000 82%,transparent);animation:inl .5s both cubic-bezier(.2,.9,.3,1)}
+.kyo{right:min(0px,50% - 170px - .832*var(--h));animation:inr .5s both cubic-bezier(.2,.9,.3,1)}
+h1{margin-top:64px;font-size:clamp(84px,13vw,158px);line-height:.86;color:var(--gold);-webkit-text-stroke:10px #14060a;paint-order:stroke fill;filter:drop-shadow(5px 6px 0 var(--red))}
+h1 span{display:block;color:#fff}
+.lede{margin-top:22px;max-width:30ch;font-size:19px;line-height:1.4;font-weight:600;text-shadow:0 2px 6px #000,0 0 2px #000}
+.cta{display:flex;flex-direction:column;gap:12px;margin-top:auto;padding-top:28px;width:min(340px,100%)}
 
-<h2>Plugins</h2>
-<p class="small">Release {{RELEASE}} · catalogue: <a href="plugins.json">plugins.json</a></p>
-<div class="grid">
+.btn{display:inline-block;background:var(--gold);color:#14060a;text-decoration:none;text-align:center;font-size:22px;line-height:1.2;padding:11px 24px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);transition:background .12s}
+.btn:hover{background:#fff}
+.btn.alt{background:#14060a;color:#fff}.btn.alt:hover{background:var(--red)}
+.btn:focus-visible{outline-offset:-5px;outline-color:#14060a}.btn.alt:focus-visible{outline-color:#fff}
+
+nav{background:#000}
+nav .wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 34px;padding-top:12px;padding-bottom:12px;font-size:20px}
+nav a{color:#fff;text-decoration:none}nav a:hover{color:var(--gold)}
+
+section{padding:64px 0 0}
+h2{font-size:clamp(40px,6vw,64px);line-height:1;margin-bottom:22px}
+h2 b{display:block;font-weight:400;font-size:.42em;color:var(--gold);letter-spacing:.06em;margin-bottom:4px}
+
+/* plugin cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:20px}
+.card{position:relative;overflow:hidden;min-height:340px;padding:24px 45% 24px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:linear-gradient(115deg,var(--panel) 52%,var(--side,var(--blue)) 52.3%);border:3px solid var(--line)}
+.card:hover{border-color:var(--gold)}
+.card:nth-child(even){--side:var(--red)}
+.card .art{position:absolute;right:-12px;bottom:0;height:88%;max-width:50%;object-fit:contain;object-position:right bottom}
+.card>:not(.art){position:relative}
+.card h3{font-size:30px;line-height:1.05}
+.card p{flex:1;font-size:15px;color:#e6e0f0}
+.card code,.sha{font:12px ui-monospace,monospace;color:var(--mute)}
+.credit{font-size:15px;font-weight:600}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tags span{font-size:12px;background:#000;padding:2px 8px;color:#fff}
+.meta{margin-top:14px}
+
+/* frame data */
+.lab{display:grid;grid-template-columns:280px 1fr;gap:28px;align-items:center;margin-bottom:26px}
+.demo{background:linear-gradient(#241a38,#120d1d);border:3px solid var(--line);display:flex;justify-content:center;padding:8px}
+.demo img{display:block;image-rendering:pixelated}
+.lab p{max-width:56ch;margin-bottom:16px}
+.pick{font-family:var(--hit);font-style:italic;text-transform:uppercase;font-size:24px;color:var(--gold);margin-bottom:10px}
+.roster{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-bottom:18px}
+.roster a{position:relative;aspect-ratio:1;background:url(art/roster.webp) calc(var(--x)*100%/11) calc(var(--y)*100%/3)/1200% 400%;outline:2px solid #000}
+.roster a:hover,.roster a:focus-visible{outline:4px solid #fff;outline-offset:0;z-index:2}
+.roster span{position:absolute;left:0;right:0;bottom:0;background:#000d;color:#fff;font-size:12px;line-height:1.5;text-align:center;white-space:nowrap;overflow:hidden;opacity:0}
+.roster a:hover span,.roster a:focus-visible span{opacity:1}
+[data-viewer=missing] .lab .btn,[data-viewer=missing] .roster a{opacity:.5;pointer-events:none}
+[data-viewer=ok] .nodata{display:none}
+
+/* install */
+.steps{list-style:none;counter-reset:s;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.steps li{counter-increment:s;border-top:4px solid var(--gold);padding-top:12px}
+.steps li::before{content:counter(s);font:italic 46px/1 var(--hit);color:var(--gold);display:block;margin-bottom:6px}
+
+footer{margin-top:72px;border-top:3px solid var(--line);padding:22px 0 44px}
+footer p+p{margin-top:8px}
+
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes inl{from{transform:translateX(-60%);opacity:0}}
+@keyframes inr{from{transform:translateX(60%);opacity:0}}
+@media (max-width:1000px){.fighter{--h:360px}.ryu{left:min(0px,50% - 60px - 1.03*var(--h))}.kyo{right:min(0px,50% - 70px - .832*var(--h))}}
+@media (max-width:700px){
+  .stage .wrap{min-height:660px}
+  .hud{font-size:16px}.bar{height:18px}.clock{font-size:40px}
+  h1{margin-top:34px}
+  .fighter{--h:330px}.ryu{left:calc(50% - 300px)}.kyo{right:calc(50% - 275px)}
+  .roster{grid-template-columns:repeat(6,1fr)}
+  .lab{grid-template-columns:1fr}
+  .card{padding:206px 20px 20px;background:linear-gradient(var(--side,var(--blue)) 190px,var(--panel) 190px)}.card .art{top:10px;bottom:auto;right:20px;height:180px;max-width:none}
+  section{padding-top:48px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<header class="stage">
+  <img class="fighter ryu" src="art/ryu.webp" width="760" height="738" alt="">
+  <img class="fighter kyo" src="art/kyo.webp" width="632" height="760" alt="">
+  <div class="wrap">
+    <div class="hud" aria-hidden="true">
+      <div class="p1"><div class="bar"><i></i></div>Ryu</div><div class="clock">99</div><div class="p2"><div class="bar"><i></i></div>Kyo</div>
+    </div>
+    <h1>CvS2 <span>Mods</span></h1>
+    <p class="lede">Plugins for the Capcom vs. SNK 2 native port, and hitboxes for every move.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/mrbrainz/cvs2-decomp/releases">Download the native port</a>
+      <a class="btn alt" href="https://github.com/mrbrainz/cvs2-decomp">Decomp on GitHub</a>
+    </div>
+  </div>
+</header>
+<nav aria-label="Page"><div class="wrap"><a href="#plugins">Plugins</a><a href="#framedata">Frame data</a><a href="#install">Install</a></div></nav>
+
+<main class="wrap">
+<section id="plugins">
+  <h2><b>Round 1</b>Plugins</h2>
+  <div class="grid">
 <!--PLUGINS-->
-</div>
+  </div>
+  <p class="small meta">Release {{RELEASE}} · catalogue: <a href="plugins.json">plugins.json</a></p>
+</section>
 
-<h2>Installing a plugin</h2>
-<ol>
-  <li>Download the zip and unzip it. It holds one folder named after the plugin id (for example <code>cvs2-hd-pack</code>).</li>
-  <li>Move that folder into the port's plugin folder, <code>&lt;save dir&gt;/plugins/</code>. On macOS that is
-    <code>~/Library/Application Support/cvs2/plugins/</code>.</li>
-  <li>Turn it on in <code>&lt;save dir&gt;/plugins.json</code>, or in the launcher:
-<pre>{"format": 1, "enabled": ["cvs2-hd-pack", "cvs2-pro"]}</pre></li>
-</ol>
-<p class="small">At most one gameplay plugin is active at a time. A plugin the game can't use is
-  logged to <code>game.log</code> and skipped.</p>
+<section id="framedata">
+  <h2><b>Round 2</b>Frame data viewer</h2>
+  <div class="lab">
+    <div class="demo"><picture><source media="(prefers-reduced-motion:reduce)" srcset="art/srk-still.webp"><img src="art/srk.webp" width="232" height="348" alt="Ryu's Shouryuken with its attack and hurt boxes drawn over the sprite"></picture></div>
+    <div>
+      <p>Step through every move frame by frame, with the head, body, foot and attack boxes drawn over the sprite.
+        Startup, active, recovery, advantage, damage and stun for all 48 characters.</p>
+      <p class="small nodata">The viewer data is not deployed yet.</p>
+      <a class="btn" href="viewer/">Open the viewer</a>
+    </div>
+  </div>
+  <p class="pick">Select your fighter</p>
+  <div class="roster">
+  <a href="viewer/#RYU" style="--x:0;--y:0"><span>Ryu</span></a>
+  <a href="viewer/#KEN" style="--x:1;--y:0"><span>Ken</span></a>
+  <a href="viewer/#CHU" style="--x:2;--y:0"><span>Chun-Li</span></a>
+  <a href="viewer/#GUI" style="--x:3;--y:0"><span>Guile</span></a>
+  <a href="viewer/#ZAN" style="--x:4;--y:0"><span>Zangief</span></a>
+  <a href="viewer/#DHA" style="--x:5;--y:0"><span>Dhalsim</span></a>
+  <a href="viewer/#HON" style="--x:6;--y:0"><span>E. Honda</span></a>
+  <a href="viewer/#BLA" style="--x:7;--y:0"><span>Blanka</span></a>
+  <a href="viewer/#BAL" style="--x:8;--y:0"><span>Vega</span></a>
+  <a href="viewer/#SAG" style="--x:9;--y:0"><span>Sagat</span></a>
+  <a href="viewer/#VEG" style="--x:10;--y:0"><span>M. Bison</span></a>
+  <a href="viewer/#SAK" style="--x:11;--y:0"><span>Sakura</span></a>
+  <a href="viewer/#CAM" style="--x:0;--y:1"><span>Cammy</span></a>
+  <a href="viewer/#GOU" style="--x:1;--y:1"><span>Akuma</span></a>
+  <a href="viewer/#MOR" style="--x:2;--y:1"><span>Morrigan</span></a>
+  <a href="viewer/#RY2" style="--x:3;--y:1"><span>Evil Ryu</span></a>
+  <a href="viewer/#KYO" style="--x:4;--y:1"><span>Kyo</span></a>
+  <a href="viewer/#IOR" style="--x:5;--y:1"><span>Iori</span></a>
+  <a href="viewer/#TER" style="--x:6;--y:1"><span>Terry</span></a>
+  <a href="viewer/#RYO" style="--x:7;--y:1"><span>Ryo</span></a>
+  <a href="viewer/#MAI" style="--x:8;--y:1"><span>Mai</span></a>
+  <a href="viewer/#KIM" style="--x:9;--y:1"><span>Kim</span></a>
+  <a href="viewer/#GEE" style="--x:10;--y:1"><span>Geese</span></a>
+  <a href="viewer/#YAM" style="--x:11;--y:1"><span>Yamazaki</span></a>
+  <a href="viewer/#RAI" style="--x:0;--y:2"><span>Raiden</span></a>
+  <a href="viewer/#RUG" style="--x:1;--y:2"><span>Rugal</span></a>
+  <a href="viewer/#VIC" style="--x:2;--y:2"><span>Vice</span></a>
+  <a href="viewer/#BEN" style="--x:3;--y:2"><span>Benimaru</span></a>
+  <a href="viewer/#YUR" style="--x:4;--y:2"><span>Yuri</span></a>
+  <a href="viewer/#KIN" style="--x:5;--y:2"><span>King</span></a>
+  <a href="viewer/#NAK" style="--x:6;--y:2"><span>Nakoruru</span></a>
+  <a href="viewer/#IO2" style="--x:7;--y:2"><span>Orochi Iori</span></a>
+  <a href="viewer/#BIS" style="--x:8;--y:2"><span>Balrog</span></a>
+  <a href="viewer/#DAN" style="--x:9;--y:2"><span>Dan</span></a>
+  <a href="viewer/#JOE" style="--x:10;--y:2"><span>Joe</span></a>
+  <a href="viewer/#EAG" style="--x:11;--y:2"><span>Eagle</span></a>
+  <a href="viewer/#MAK" style="--x:0;--y:3"><span>Maki</span></a>
+  <a href="viewer/#KSK" style="--x:1;--y:3"><span>Kyosuke</span></a>
+  <a href="viewer/#ATH" style="--x:2;--y:3"><span>Athena</span></a>
+  <a href="viewer/#CHA" style="--x:3;--y:3"><span>Chang</span></a>
+  <a href="viewer/#TOD" style="--x:4;--y:3"><span>Todoh</span></a>
+  <a href="viewer/#ROK" style="--x:5;--y:3"><span>Rock</span></a>
+  <a href="viewer/#HIB" style="--x:6;--y:3"><span>Hibiki</span></a>
+  <a href="viewer/#HAO" style="--x:7;--y:3"><span>Haohmaru</span></a>
+  <a href="viewer/#YUN" style="--x:8;--y:3"><span>Yun</span></a>
+  <a href="viewer/#SGK" style="--x:9;--y:3"><span>Shin Akuma</span></a>
+  <a href="viewer/#GOD" style="--x:10;--y:3"><span>God Rugal</span></a>
+  <a href="viewer/#ROL" style="--x:11;--y:3"><span>Rolento</span></a>
+  </div>
+  <!--FRAMEDATA-->
+</section>
 
-<footer class="small">
+<section id="install">
+  <h2><b>Final round</b>Install a plugin</h2>
+  <ol class="steps">
+    <li>Get the native port from the <a href="https://github.com/mrbrainz/cvs2-decomp/releases">decomp releases page</a> and open it. The launcher comes up first.</li>
+    <li>Download a plugin from this page. Leave it zipped.</li>
+    <li>In the launcher, under <strong>Mods</strong>, press <strong>Import…</strong> and choose the zip. You can also drop it on the window.</li>
+    <li>Press <strong>Install and turn on</strong>, then <strong>Play</strong>.</li>
+  </ol>
+  <p class="small">You can turn plugins on and off, or remove them, in the same list. Only one gameplay plugin can be on at a time.
+    HD textures show when Options &gt; VIDEO &gt; RENDER SCALE is above 1X.</p>
+</section>
+</main>
+
+<footer class="small"><div class="wrap">
   <p>Unofficial fan project, not affiliated with or endorsed by Capcom or SNK. Capcom vs. SNK 2 and its characters
     and artwork belong to their owners. See <a href="https://github.com/{{REPO}}/blob/main/LEGAL.md">LEGAL.md</a>.</p>
-  <p><a href="https://github.com/{{REPO}}">Source on GitHub</a></p>
-</footer>
-</main></body></html>
+  <p><a href="https://github.com/{{REPO}}">This site's source</a> · <a href="https://github.com/mrbrainz/cvs2-decomp">CvS2 decompilation</a></p>
+</div></footer>
+</body></html>
