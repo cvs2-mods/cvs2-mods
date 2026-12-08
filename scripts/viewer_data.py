@@ -26,9 +26,9 @@ Needs Pillow with WebP (pip install -r requirements.txt)."""
 import argparse, json, pathlib, re, shutil, subprocess, sys
 
 try:
-    from PIL import Image, features
+    from PIL import Image, ImageStat, features
 except ImportError:
-    Image = features = None
+    Image = ImageStat = features = None
 
 ATLAS_W, PAGE_H, PAD = 2048, 4096, 1
 
@@ -115,6 +115,19 @@ def pack(sizes):
     return out, pages
 
 
+def swap_red_blue(im):
+    """The decomp's ss.py dump reads the sprite palettes with red and blue swapped; swap them back."""
+    r, g, b, a = im.convert('RGBA').split()
+    return Image.merge('RGBA', (b, g, r, a))
+
+
+def check_skin(atlas):
+    """Ryu's atlas must hold more red than blue (skin). Stops the build if ss.py's channel order changes."""
+    red, _, blue = ImageStat.Stat(atlas.convert('RGB'), atlas.getchannel('A').point(lambda v: 255 if v else 0)).mean
+    if red <= blue:
+        sys.exit('Ryu has blue skin: ss.py no longer swaps red and blue, so drop swap_red_blue()')
+
+
 def build_char(c, ss_dir, out):
     frames = ss_dir / str(c['sprite_set']) / 'frames'
     used = {r['spr'] for m in c['moves'] for r in m['geometry']['records'] if r['spr'] >= 0}
@@ -134,9 +147,11 @@ def build_char(c, ss_dir, out):
         with Image.open(frames / f'{spr:04d}.png') as im:
             if im.size != sizes[spr]:
                 sys.exit(f'{c["code"]}: frame {spr} is {im.size}, viewer.json says {sizes[spr]}')
-            atlases[page].paste(im.convert('RGBA'), (x, y))
+            atlases[page].paste(swap_red_blue(im), (x, y))
         w, h, ox, oy = c['sprites'][str(spr)]
         sprites[str(spr)] = [w, h, ox, oy, page, x, y]
+    if c['code'] == 'RYU':
+        check_skin(atlases[0])
     for page, im in enumerate(atlases):
         im.save(out / 'atlas' / f'{c["sprite_set"]}-{page}.webp', 'WEBP', lossless=True, method=6)
     char = dict(c, sprites=sprites, atlas_pages=len(atlases))

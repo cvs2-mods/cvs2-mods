@@ -42,8 +42,8 @@
   ],
   "viewer": {
     "asset": "viewer-data.zip",
-    "size": 9992552,
-    "sha256": "60b062ab4d43f486d8c3939df1c6d9d7851b902304e95eb20ffe079156ec5bfa",
+    "size": 9990366,
+    "sha256": "26373730c4240df7af58a4f1ec6e73e914ee4d94a9253a801c12a184d726e436",
     "url": "https://github.com/cvs2-mods/cvs2-mods/releases/download/v2026.12.08/viewer-data.zip"
   },
   "framedata": {
