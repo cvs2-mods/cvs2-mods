@@ -59,13 +59,12 @@ button,select,input{font:inherit}
     <label><span class="sw" style="border-color:#ff4d4d"></span><input id="batk" type="checkbox" checked>attack</label>
   </div>
   <input id="scrub" type="range" min="1" max="1" value="1" aria-label="Frame">
-  <div id="wrap"><canvas id="cv" width="640" height="440"></canvas>
-    <div id="pwrap" hidden><canvas id="pcv" width="640" height="440"></canvas><div id="pcap" class="small"></div></div><div id="side2"><table id="stats"></table></div></div>
+  <div id="wrap"><div><canvas id="cv" width="640" height="440"></canvas><div id="pcap" class="small"></div></div><div id="side2"><table id="stats"></table></div></div>
   <div class="small">Boxes are [x, y, w, h]: centre and half-sizes from the character position (the cross), y up; x &lt; 0 is in front.
     A negative half-size (dashed) makes hit_range_ck's (u16) sum compare always pass on that axis. Records play straight through
     (pl_char_move); code-driven moves re-time them in game, so their export numbers come from the handler, not this list.
     t ≤ 0 records last 256 + t frames when played straight (in game a handler leaves them).
-    A thrown projectile plays in its own panel, from its own position (the cross): the data has no spawn offset or speed.
+    A thrown projectile is drawn where it spawns (projectiles[].pos) and stays there: the data has no speed. Its one hurtbox shows as head.
     Its chain timings (when it turns into its die animation) were measured at the harness gap, 200.</div>
   <table id="recs"></table>
 </div>
@@ -139,12 +138,12 @@ function selectMove(m) {
   listMoves();
   const recs = m.geometry.records, total = straight(recs);
   // projectiles this move throws: each shell's chain of proj animations, from its spawn frame
-  SHOTS = (m.projectiles || []).map(p => ({spawn: p.frame, chain: p.chain.map(([no, after]) => ({after, m: CH.moves.find(x => x.kind === 'proj' && x.no === no)})).filter(c => c.m)}))
+  SHOTS = (m.projectiles || []).map(p => ({spawn: p.frame, pos: p.pos || [0, 0], turned: !!p.turned, chain: p.chain.map(([no, after]) => ({after, m: CH.moves.find(x => x.kind === 'proj' && x.no === no)})).filter(c => c.m)}))
     .filter(sh => sh.chain.length);
   MOVE_END = total;
   const shotEnd = sh => { const c = sh.chain[sh.chain.length - 1]; return sh.spawn + c.after + shotLen(c.m.geometry) - 1; };
   $('scrub').max = Math.max(total, ...SHOTS.map(shotEnd));
-  $('pwrap').hidden = !SHOTS.length;
+
   const s = [['startup', m.startup], ['active', m.active], ['recovery', m.recovery], ['total', m.total],
              ['adv hit', m.adv_hit], ['adv block', m.adv_block], ['hits', m.hits], ['damage', m.damage && m.damage.col16],
              ['stun', m.stun], ['code-driven', m.code ? 'yes' : 'no']];
@@ -219,23 +218,23 @@ function shotAt(sh, f) {
 
 function draw() {
   if (!MV) return;
-  drawRec($('cv'), MV.geometry.records[REC]);
-  if (!SHOTS.length) return;
-  const at = SHOTS.map(sh => shotAt(sh, FRAME)).filter(Boolean);
-  drawRec($('pcv'), at.length ? at[0].rec : null);
-  $('pcap').textContent = at.length
-    ? 'projectile: proj ' + at[0].m.no + ', record ' + at[0].i + ', its frame ' + at[0].lf + (at.length > 1 ? ' (+' + (at.length - 1) + ' more)' : '')
-    : 'projectile: ' + (FRAME < Math.min(...SHOTS.map(sh => sh.spawn)) ? 'spawns on frame ' + Math.min(...SHOTS.map(sh => sh.spawn)) : 'gone');
-}
-
-function drawRec(cv, r) {
-  const cx = cv.getContext('2d'), z = +$('zoom').value, flip = $('flip').checked;
+  const cv = $('cv'), cx = cv.getContext('2d'), z = +$('zoom').value, sx = $('flip').checked ? -1 : 1;
   cv.width = 320 * z; cv.height = 220 * z;
-  const ax = cv.width / 2, ay = cv.height - 30 * z, sx = flip ? -1 : 1;
+  const ax = cv.width / 2, ay = cv.height - 30 * z;
   cx.imageSmoothingEnabled = false;
   cx.strokeStyle = '#8888'; cx.lineWidth = 1;
   cx.beginPath(); cx.moveTo(0, ay + .5); cx.lineTo(cv.width, ay + .5); cx.stroke();  // ground (y = 0)
-  if (!r) return;
+  drawObj(cx, MV.geometry.records[REC], ax, ay, sx, z);
+  // thrown projectiles: at their spawn position (projectiles[].pos, mirrored with the thrower); the data has no speed
+  const at = SHOTS.map(sh => [sh, shotAt(sh, FRAME)]).filter(([, a]) => a);
+  for (const [sh, a] of at) drawObj(cx, a.rec, ax + sx * sh.pos[0] * z, ay - sh.pos[1] * z, sh.turned ? -sx : sx, z);
+  $('pcap').textContent = !SHOTS.length ? '' : at.length
+    ? 'projectile: proj ' + at[0][1].m.no + ', record ' + at[0][1].i + ', its frame ' + at[0][1].lf + (at.length > 1 ? ' (+' + (at.length - 1) + ' more)' : '') + ' · drawn where it spawns'
+    : 'projectile: ' + (FRAME < Math.min(...SHOTS.map(sh => sh.spawn)) ? 'spawns on frame ' + Math.min(...SHOTS.map(sh => sh.spawn)) : 'gone');
+}
+
+// one object (the character or a projectile) at canvas position ax, ay: sprite, boxes, position cross
+function drawObj(cx, r, ax, ay, sx, z) {
   const o = CH.sprites[r.spr];
   if ($('showspr').checked && r.spr >= 0 && o) {
     const [w, h, ox, oy, page, sx0, sy0] = o, i = atlas(CH.sprite_set, page);
@@ -256,7 +255,7 @@ function drawRec(cv, r) {
   };
   for (const p of ['foot', 'body', 'head']) if (r.hurt[p] && $('b' + p).checked) box(r.hurt[p], COL[p]);
   if (r.atk && $('batk').checked) box(r.atk.box, COL.atk);
-  cx.strokeStyle = '#fff'; cx.lineWidth = 1;  // character position
+  cx.strokeStyle = '#fff'; cx.lineWidth = 1;  // object position
   cx.beginPath(); cx.moveTo(ax - 6, ay + .5); cx.lineTo(ax + 6, ay + .5); cx.moveTo(ax + .5, ay - 6); cx.lineTo(ax + .5, ay + 6); cx.stroke();
 }
 
