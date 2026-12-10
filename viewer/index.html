@@ -59,22 +59,27 @@ button,select,input{font:inherit}
     <label><span class="sw" style="border-color:#ff4d4d"></span><input id="batk" type="checkbox" checked>attack</label>
   </div>
   <input id="scrub" type="range" min="1" max="1" value="1" aria-label="Frame">
-  <div id="wrap"><canvas id="cv" width="640" height="440"></canvas><div id="side2"><table id="stats"></table></div></div>
+  <div id="wrap"><canvas id="cv" width="640" height="440"></canvas>
+    <div id="pwrap" hidden><canvas id="pcv" width="640" height="440"></canvas><div id="pcap" class="small"></div></div><div id="side2"><table id="stats"></table></div></div>
   <div class="small">Boxes are [x, y, w, h]: centre and half-sizes from the character position (the cross), y up; x &lt; 0 is in front.
     A negative half-size (dashed) makes hit_range_ck's (u16) sum compare always pass on that axis. Records play straight through
     (pl_char_move); code-driven moves re-time them in game, so their export numbers come from the handler, not this list.
-    t ≤ 0 records last 256 + t frames when played straight (in game a handler leaves them).</div>
+    t ≤ 0 records last 256 + t frames when played straight (in game a handler leaves them).
+    A thrown projectile plays in its own panel, from its own position (the cross): the data has no spawn offset or speed.
+    Its chain timings (when it turns into its die animation) were measured at the harness gap, 200.</div>
   <table id="recs"></table>
 </div>
 <script>
 'use strict';
 const DATA_DIR = 'data/';
 const $ = id => document.getElementById(id);
-let INDEX = null, CH = null, MV = null, REC = 0, FRAME = 1, timer = null;
+let INDEX = null, CH = null, MV = null, REC = 0, FRAME = 1, timer = null, SHOTS = [], MOVE_END = 1;
 const COL = {head: '#4da3ff', body: '#3fb950', foot: '#e3b341', atk: '#ff4d4d'};
 const chars = new Map(), atlases = new Map();
 const dur = r => (r.t & 0xFF) || 256;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const straight = recs => recs.reduce((a, r) => a + dur(r), 0);
+const shotLen = g => g.end === 'hold' ? g.records[g.records.length - 1].frame : straight(g.records);  // a projectile ends on its hold record
 const fmt = v => v === null || v === undefined ? '–' : v;
 const getJSON = p => fetch(DATA_DIR + p).then(r => {
   if (!r.ok) throw new Error('viewer data missing (' + r.status + ' on ' + p + '): this site was deployed without viewer-data.zip');
@@ -96,19 +101,21 @@ function moveName(m) {
   return m.name || m.label || (m.alias_of ? '= ' + m.alias_of : '(unlabelled)');
 }
 
+const hits = m => m.geometry.records.some(r => r.atk) || !!(m.projectiles && m.projectiles.length);
+
 function listMoves() {
   const q = $('q').value.trim().toLowerCase(), named = $('named').checked, atk = $('atkonly').checked;
   const box = $('moves'); box.textContent = '';
   let n = 0;
   for (const m of CH.moves) {
     if (named && !m.label && !m.name && !m.alias_of) continue;
-    if (atk && !m.geometry.records.some(r => r.atk)) continue;
+    if (atk && !hits(m)) continue;
     const key = m.kind + '/' + m.no;
     if (q && ![m.name, m.label, m.input, key, m.alias_of].some(s => s && String(s).toLowerCase().includes(q))) continue;
     const d = document.createElement('div');
     d.className = 'mv' + (m === MV ? ' sel' : ''); d.setAttribute('role', 'option');
     d.innerHTML = '<span class="k">' + esc(key) + '</span>' + esc(moveName(m)) + (m.input ? ' <span class="small">' + esc(m.input) + '</span>' : '')
-      + (m.geometry.records.some(r => r.atk) ? ' <span class="atk">●</span>' : '');
+      + (hits(m) ? ' <span class="atk">●</span>' : '');
     d.onclick = () => selectMove(m);
     box.appendChild(d); n++;
   }
@@ -130,11 +137,19 @@ function selectMove(m) {
   stop();
   MV = m; FRAME = 1;
   listMoves();
-  const recs = m.geometry.records, total = recs.reduce((a, r) => a + dur(r), 0);
-  $('scrub').max = total;
+  const recs = m.geometry.records, total = straight(recs);
+  // projectiles this move throws: each shell's chain of proj animations, from its spawn frame
+  SHOTS = (m.projectiles || []).map(p => ({spawn: p.frame, chain: p.chain.map(([no, after]) => ({after, m: CH.moves.find(x => x.kind === 'proj' && x.no === no)})).filter(c => c.m)}))
+    .filter(sh => sh.chain.length);
+  MOVE_END = total;
+  const shotEnd = sh => { const c = sh.chain[sh.chain.length - 1]; return sh.spawn + c.after + shotLen(c.m.geometry) - 1; };
+  $('scrub').max = Math.max(total, ...SHOTS.map(shotEnd));
+  $('pwrap').hidden = !SHOTS.length;
   const s = [['startup', m.startup], ['active', m.active], ['recovery', m.recovery], ['total', m.total],
              ['adv hit', m.adv_hit], ['adv block', m.adv_block], ['hits', m.hits], ['damage', m.damage && m.damage.col16],
              ['stun', m.stun], ['code-driven', m.code ? 'yes' : 'no']];
+  for (const p of m.projectiles || []) s.push(['projectile', 'proj ' + p.chain.map(c => c[0]).join(' → ') + ' from frame ' + p.frame]);
+  for (const b of m.spawned_by || []) s.push(['thrown by', b.kind + '/' + b.no + (b.step ? ' (step ' + b.step + ', ' + b.after + ' frames after the spawn)' : ', frame ' + b.frame)]);
   $('stats').innerHTML = s.map(([k, v]) => '<tr><td class="small">' + k + '</td><td>' + esc(fmt(v)) + '</td></tr>').join('');
   $('head').innerHTML = '<h2>' + esc(CH.name) + ' · ' + esc(moveName(m)) + '</h2><div class="small">kind ' + esc(m.kind) + ' no ' + esc(m.no)
     + (m.input ? ' · input ' + esc(m.input) : '') + (m.label ? ' · ' + esc(m.label) : '') + ' · ' + recs.length + ' records, '
@@ -163,16 +178,17 @@ function seek(f) {
   $('scrub').value = FRAME;
   for (const tr of $('recs').querySelectorAll('tr.rec')) tr.classList.toggle('sel', +tr.dataset.i === REC);
   const r = MV.geometry.records[REC];
-  $('pos').textContent = 'frame ' + FRAME + ' / ' + $('scrub').max + ' · record ' + REC + ' (' + (FRAME - r.frame + 1) + ' of ' + dur(r) + ')';
+  $('pos').textContent = 'frame ' + FRAME + ' / ' + $('scrub').max + ' · record ' + REC + (FRAME > MOVE_END ? ' (move over, projectile still out)' : ' (' + (FRAME - r.frame + 1) + ' of ' + dur(r) + ')');
   draw();
 }
 const seekRec = i => seek(MV.geometry.records[Math.max(0, Math.min(MV.geometry.records.length - 1, i))].frame);
 
 let held = 0;  // frames shown on a 'hold' move's last record before the replay restarts
 function step() {
-  const g = MV.geometry, recs = g.records, last = recs[recs.length - 1];
-  if (g.end === 'hold' && REC === recs.length - 1) { if (++held < 30) return; held = 0; return seek(1); }
-  if (FRAME < last.frame + dur(last) - 1) return seek(FRAME + 1);
+  const g = MV.geometry, recs = g.records;
+  const end = +$('scrub').max, shotsDone = !SHOTS.length || FRAME >= end;
+  if (g.end === 'hold' && REC === recs.length - 1 && shotsDone) { if (++held < 30) return; held = 0; return seek(1); }
+  if (FRAME < end) return seek(FRAME + 1);
   seek(1);  // replay the whole move, whatever its in-game end (loop_to is listed in the header)
 }
 function stop() { if (timer) clearInterval(timer); timer = null; $('play').classList.remove('on'); $('play').textContent = '▶ play'; }
@@ -182,15 +198,44 @@ function play() {
   timer = setInterval(step, 1000 / 60); $('play').classList.add('on'); $('play').textContent = '❚❚ pause';
 }
 
+// a projectile's record at a move frame: the chain step it is in, its animation played straight (a loop wraps to
+// loop_to, a hold keeps its last record); null before the spawn and after a final non-looping animation ends
+function shotAt(sh, f) {
+  if (f < sh.spawn) return null;
+  const k = f - sh.spawn;
+  let i = 0;
+  while (i + 1 < sh.chain.length && sh.chain[i + 1].after <= k) i++;
+  const c = sh.chain[i], g = c.m.geometry, recs = g.records, len = shotLen(g);
+  let lf = k - c.after + 1;
+  if (lf > len) {
+    if (g.end === 'loop' && g.loop_to !== null) { const a = recs[g.loop_to].frame; lf = a + (lf - a) % (len - a + 1); }
+    else if (i === sh.chain.length - 1) return null;
+    else lf = len;
+  }
+  let r = recs.length - 1;
+  for (let j = 0; j < recs.length; j++) if (lf < recs[j].frame + dur(recs[j])) { r = j; break; }
+  return {m: c.m, rec: recs[r], i: r, lf};
+}
+
 function draw() {
   if (!MV) return;
-  const cv = $('cv'), cx = cv.getContext('2d'), z = +$('zoom').value, flip = $('flip').checked;
-  const r = MV.geometry.records[REC];
+  drawRec($('cv'), MV.geometry.records[REC]);
+  if (!SHOTS.length) return;
+  const at = SHOTS.map(sh => shotAt(sh, FRAME)).filter(Boolean);
+  drawRec($('pcv'), at.length ? at[0].rec : null);
+  $('pcap').textContent = at.length
+    ? 'projectile: proj ' + at[0].m.no + ', record ' + at[0].i + ', its frame ' + at[0].lf + (at.length > 1 ? ' (+' + (at.length - 1) + ' more)' : '')
+    : 'projectile: ' + (FRAME < Math.min(...SHOTS.map(sh => sh.spawn)) ? 'spawns on frame ' + Math.min(...SHOTS.map(sh => sh.spawn)) : 'gone');
+}
+
+function drawRec(cv, r) {
+  const cx = cv.getContext('2d'), z = +$('zoom').value, flip = $('flip').checked;
   cv.width = 320 * z; cv.height = 220 * z;
   const ax = cv.width / 2, ay = cv.height - 30 * z, sx = flip ? -1 : 1;
   cx.imageSmoothingEnabled = false;
   cx.strokeStyle = '#8888'; cx.lineWidth = 1;
   cx.beginPath(); cx.moveTo(0, ay + .5); cx.lineTo(cv.width, ay + .5); cx.stroke();  // ground (y = 0)
+  if (!r) return;
   const o = CH.sprites[r.spr];
   if ($('showspr').checked && r.spr >= 0 && o) {
     const [w, h, ox, oy, page, sx0, sy0] = o, i = atlas(CH.sprite_set, page);
