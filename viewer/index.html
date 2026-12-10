@@ -148,6 +148,7 @@ function selectMove(m) {
   for (const tr of $('recs').querySelectorAll('tr.rec')) tr.onclick = () => seekRec(+tr.dataset.i);
   try { history.replaceState(null, '', '#' + CH.code + '/' + m.kind + '/' + m.no); } catch (e) { /* no history */ }
   seek(1);
+  play();  // autoplay
 }
 
 function recAt(f) {
@@ -167,17 +168,17 @@ function seek(f) {
 }
 const seekRec = i => seek(MV.geometry.records[Math.max(0, Math.min(MV.geometry.records.length - 1, i))].frame);
 
+let held = 0;  // frames shown on a 'hold' move's last record before the replay restarts
 function step() {
   const g = MV.geometry, recs = g.records, last = recs[recs.length - 1];
-  if (FRAME < last.frame + dur(last) - 1 && !(g.end === 'hold' && REC === recs.length - 1)) return seek(FRAME + 1);
-  if (g.end === 'loop' && g.loop_to !== null) return seek(recs[g.loop_to].frame);
-  if (g.end === 'hold' && REC === recs.length - 1) return stop();
-  seek(1);
+  if (g.end === 'hold' && REC === recs.length - 1) { if (++held < 30) return; held = 0; return seek(1); }
+  if (FRAME < last.frame + dur(last) - 1) return seek(FRAME + 1);
+  seek(1);  // replay the whole move, whatever its in-game end (loop_to is listed in the header)
 }
 function stop() { if (timer) clearInterval(timer); timer = null; $('play').classList.remove('on'); $('play').textContent = '▶ play'; }
 function play() {
   if (timer) return stop();
-  if (MV.geometry.end === 'hold' && REC === MV.geometry.records.length - 1) seek(1);
+  held = 0;
   timer = setInterval(step, 1000 / 60); $('play').classList.add('on'); $('play').textContent = '❚❚ pause';
 }
 
@@ -219,7 +220,7 @@ addEventListener('keydown', e => {
   const k = {ArrowLeft: () => seekRec(REC - (FRAME === MV.geometry.records[REC].frame ? 1 : 0)), ArrowRight: () => seekRec(REC + 1),
              ',': () => seek(FRAME - 1), '.': () => seek(FRAME + 1), ' ': play,
              ArrowUp: () => moveBy(-1), ArrowDown: () => moveBy(1)}[e.key];
-  if (k) { e.preventDefault(); stop(); if (e.key === ' ') play(); else k(); }
+  if (k) { e.preventDefault(); if (e.key !== ' ') stop(); k(); }
 });
 function moveBy(d) {
   const els = [...$('moves').children], i = els.findIndex(x => x.classList.contains('sel'));
