@@ -37,8 +37,7 @@ Each field below says how far it was checked:
 | `characters[]` | `id` (0..47, the game's character number), `code`, `name`, `stun_threshold` (live), `moves[]` |
 
 ## Per move
-One entry per animation. `kind`: 2 special/super, 3 normal, 0/1 shared and system, `proj`/`eff` projectile and effect
-animations.
+One entry per animation. `kind`: 2 special/super, 3 normal, 0/1 shared and system, `proj` projectile animations.
 
 | field | meaning | checked |
 |---|---|---|
@@ -69,7 +68,23 @@ animations.
 | `stun`, `stun_counter` | stun points on hit, and on a counter hit (×120%) | live |
 | `guard_damage` | guard-bar loss on a standing guard, no groove modifier; null = none | live |
 | `meter`, `meter_start` | gauge units {hit_first [L, M, H], hit_combo, guard}; gain on starting the special | live |
+| `projectiles[]` | (1.2.0) the projectiles this animation throws: `proj` (the `proj` animation the projectile starts in), `frame` (this animation's frame, 1-based like `startup`, on which the projectile first exists), `chain` [[proj no, frames after the spawn], …] (every `proj` animation it plays, e.g. its disappearing animation; timings measured with the dummy 200 units away) | harness |
+| `spawned_by[]` | (1.2.0, `proj` entries only) the animations that throw this projectile: `kind`, `no`, `frame` (as in `projectiles[]`), `step` (its place in the chain, 0 = the projectile starts in it), `after` (frames from the spawn); empty where no measured move throws it | harness |
 | `geometry` | the animation's records as stored: `records[]` (frame, t, flags, spr, hurt boxes, attack box), `end` (hold, loop, cut), `loop_to` | derived |
+
+## Projectiles (since 1.2.0)
+- Every `proj` animation is in the file with its records and attack boxes, and so is every move that throws one,
+  even when the move's own records have no attack box (Hadouken, Sonic Boom).
+- To play a move with its projectile: take `projectiles[]` on the move, start the `proj` animation `proj` on the
+  move's frame `frame`, then switch to each later `chain` entry after its frame count. `spawned_by[]` on the
+  projectile gives the same links the other way.
+- A move with no attack box of its own has `startup` = the frame its projectile appears, `active` null, `recovery`
+  = `total` − `startup`. Its hit and block advantage stay null: they depend on when the projectile connects.
+- Moves whose records loop (Psycho Crusher: Bison's own attack boxes, no projectile) and the projectile animations
+  have record-based numbers: `startup` = the first attack box's frame (for a projectile, counted from its spawn),
+  `active` and `recovery` null, `total` null for a loop, `boxes[]` with null advantages.
+- The links were measured by playing every special and super on the decomp's native port. Moves it could not
+  start (no decoded input) have no `projectiles[]`, so some projectiles have an empty `spawned_by[]`.
 
 ## Not covered in v1
 - Moves the harness could not start keep the record-based numbers: no decoded input, CPU-only moves, Kim,
