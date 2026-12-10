@@ -68,7 +68,8 @@ One entry per animation. `kind`: 2 special/super, 3 normal, 0/1 shared and syste
 | `stun`, `stun_counter` | stun points on hit, and on a counter hit (×120%) | live |
 | `guard_damage` | guard-bar loss on a standing guard, no groove modifier; null = none | live |
 | `meter`, `meter_start` | gauge units {hit_first [L, M, H], hit_combo, guard}; gain on starting the special | live |
-| `projectiles[]` | (1.2.0) the projectiles this animation throws: `proj` (the `proj` animation the projectile starts in), `frame` (this animation's frame, 1-based like `startup`, on which the projectile first exists), `chain` [[proj no, frames after the spawn], …] (every `proj` animation it plays, e.g. its disappearing animation; timings measured with the dummy 200 units away) | harness |
+| `projectiles[]` | (1.2.0) the projectiles this animation throws: `proj` (the `proj` animation the projectile starts in), `frame` (this animation's frame, 1-based like `startup`, on which the projectile first exists), `chain` [[proj no, frames after the spawn], …] (every `proj` animation it plays, e.g. its disappearing animation; timings measured with the dummy 200 units away); (1.3.0) `pos` [x, y]: where the projectile first exists, in this animation's box coordinates (x < 0 in front, y up), `turned` true when it faces the other way from the thrower | harness |
+| `shell_table` | (1.3.0, `proj` entries only) where the projectile's boxes come from: `source` `measured`, `type 0` (no measured move throws it: the game's first table, an assumption) or `none` (the character has no projectile box tables: no boxes); `variants` = how many attack tables were seen (e.g. one per super level: same boxes, other damage) | harness / disc |
 | `spawned_by[]` | (1.2.0, `proj` entries only) the animations that throw this projectile: `kind`, `no`, `frame` (as in `projectiles[]`), `step` (its place in the chain, 0 = the projectile starts in it), `after` (frames from the spawn); empty where no measured move throws it | harness |
 | `geometry` | the animation's records as stored: `records[]` (frame, t, flags, spr, hurt boxes, attack box), `end` (hold, loop, cut), `loop_to` | derived |
 
@@ -85,6 +86,17 @@ One entry per animation. `kind`: 2 special/super, 3 normal, 0/1 shared and syste
   `active` and `recovery` null, `total` null for a loop, `boxes[]` with null advantages.
 - The links were measured by playing every special and super on the decomp's native port. Moves it could not
   start (no decoded input) have no `projectiles[]`, so some projectiles have an empty `spawned_by[]`.
+
+## Projectile boxes (since 1.3.0)
+- Boxes are `[x, y, w, h]`: centre and half-sizes from the object's position, y up, x < 0 in front, x mirrored when
+  it faces the other way. Box units are sprite pixels: a sprite frame's (0, 0) is the same position, with y down.
+- A projectile's boxes and its sprite are measured from the same point, the projectile's position; no offset is
+  needed between them. Before 1.3.0 the `proj` boxes were read from the character's own tables, so they looked like
+  a standing character's (Hadouken attack box `[-33, 86, 18, 8]`); they now come from the projectile's own tables
+  (Hadouken: hurtbox `[14, 0, 24, 16]`, attack boxes `[27, -5, 32, 5]` then `[0, -5, 5, 5]`).
+- A projectile has one hurtbox, under `hurt.head`: the box projectile clashes use.
+- To place a projectile next to its thrower: add `projectiles[].pos` to the thrower's position the way a box offset
+  is added (mirrored with the thrower). Hadouken starts at `[-87, 64]` (87 ahead, 64 up), Sonic Boom at `[-64, 60]`.
 
 ## Not covered in v1
 - Moves the harness could not start keep the record-based numbers: no decoded input, CPU-only moves, Kim,
