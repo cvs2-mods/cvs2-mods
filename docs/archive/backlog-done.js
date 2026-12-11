@@ -51,5 +51,21 @@ window.BACKLOG_ARCHIVE = [
   "description": "User 2026-12-06: the full frame data JSON is published here, next to the viewer, not in the decomp. Build it from the decomp's `framedata.py export --json --harness try/framedata_measured.json` (measured timings for chained and code-driven moves), ship the schema doc with it, and release it as an asset with a catalogue entry.",
   "done_when": "viewer_data.py writes cvs2-framedata-<schema version>.json reproducibly; release.py ships it and FRAMEDATA.md; the release is published after the user's OK.",
   "note": "2026-12-06: viewer_data.py keeps the decomp harness export as cvs2-framedata-<schema>.json (identical moves to the decomp reference file) and feeds the viewer from it; release.py ships it with FRAMEDATA.md and a framedata catalogue entry. Released in v2026.12.06 (decomp aef931c); unit tests, check.py, site build pass; viewer not opened in a browser."
+ },
+ {
+  "id": "B05",
+  "order": 5,
+  "phase": "A1",
+  "size": "S",
+  "status": "Done",
+  "depends": [],
+  "read": [
+   "scripts/viewer_data.py",
+   "viewer/index.html"
+  ],
+  "title": "Projectile moves and projectiles in the frame data viewer",
+  "description": "Hadouken, Sonic Boom, Psycho Crusher and other projectile moves are missing from the viewer, and most projectiles too: the decomp export (tools/fd_timing.py frame_numbers, 'if not act') drops any animation whose own records have no attack box, and proj entries are not linked to the move that throws them. Depends on a decomp ticket (raised by the user there): export the throwing animations without attack boxes, and every projectile's animation and boxes with a link to its spawning move. Then rebuild the viewer data and draw the linked projectile with the move in the viewer.",
+  "done_when": "Ryu's Hadouken, Guile's Sonic Boom and Bison's Psycho Crusher play in the viewer with their projectile and its attack box, from a rebuilt viewer-data.zip.",
+  "note": "2026-12-10: decomp export schema 1.3.0 links projectiles to their throwers (projectiles[], spawned_by[]), gives each projectile its own boxes (same origin as its sprite) and a spawn position (projectiles[].pos). The viewer draws the projectile in the scene at that position, synced from its spawn frame through its chain; the data has no speed, so it stays where it spawns. Checked in the browser: Hadouken and Sonic Boom line up, Psycho Crusher (no projectile) plays its own boxes. Released in v2026.12.10 (viewer-data.zip, framedata 1.3.0; plugins kept at v2026.12.08)."
  }
 ];

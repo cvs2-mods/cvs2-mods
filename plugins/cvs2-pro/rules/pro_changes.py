@@ -59,7 +59,7 @@ CHANGES = [
         ('    case GROOVE_P:\n        wk->unk_1EE[2] = 0;', '    case GROOVE_P:\n        wk->unk_1EE[2] = 1;')], ''),
     # 0x2987BC: after an air attack (routine_2 3) refused only while unk_1CD is 0 (was: while step is 3)
     ('pl_2960A0', 'pl_oricom_ok_ck', [
-        ('((temp_a1 == 3) && (M2C_FIELD(arg0, s8 *, 7) == 3))',
+        ('((temp_a1 == 3) && (arg0->step == 3))',
          '((temp_a1 == 3) && (M2C_FIELD(arg0, u8 *, 0x1CD) == 0))')], ''),
     # 0x14BA10 -> cave 0x37D380: -5% for BAL SAG BLA CAM, +5% for KSK ZAN MAK EAG VIC. The +5% path returns with
     # a0 = sign bit and v1 = the result, so the caller's `bne a0, v1` skips the -5% (Vice too; PCSX2 2026-12-04:
