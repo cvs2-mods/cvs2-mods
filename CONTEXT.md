@@ -45,4 +45,4 @@ published on GitHub Pages (https://cvs2-mods.github.io/cvs2-mods/) with the plug
 - Ticket `note`s: 1–3 sentences (what changed, how verified, limits). No narration.
 
 ## Status (max 3 lines; replace, never append)
-- Live: v2026.12.08, the one release: cvs2-hd-pack 0.1.0, cvs2-pro 1.1, frame data JSON (schema 1.0.0) + viewer data.
+- Live: v2026.12.10 (frame data JSON schema 1.3.0 + viewer data, with projectiles); plugins in v2026.12.08: cvs2-hd-pack 0.1.0, cvs2-pro 1.1.
